@@ -954,7 +954,7 @@ function OperationForm({
             ? 'applying_changes_and_refreshing_data_2f929fed'
             : 'checking_whether_this_operation_is_available_75110126',
         )}
-        dirty={JSON.stringify(params) !== JSON.stringify(defaults(action))}
+        dirty={!plan.data && JSON.stringify(params) !== JSON.stringify(defaults(action))}
         className={
           fileOperation
             ? 'settings-dialog operation-dialog file-operation-dialog'
