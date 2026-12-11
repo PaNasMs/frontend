@@ -169,6 +169,13 @@ window.fetch = async (input, init) => {
   const view = key === 'manage' ? (url.searchParams.get('view') as View) : (key as View)
   if (init?.method && init.method !== 'GET') {
     state.writes.push({ path: url.pathname, view, method: init.method, body: init.body })
+    if (url.searchParams.get('view') === 'plan')
+      return Response.json({
+        target: '/dev/sda1',
+        details: [],
+        fingerprint: 'fixture',
+        confirmation: 'fixture',
+      })
     return Response.json({ id: 'fixture-job' }, { status: 405 })
   }
   state.reads[view] = (state.reads[view] ?? 0) + 1

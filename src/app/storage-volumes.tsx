@@ -151,6 +151,18 @@ export function StorageVolumes({
   // allowed there; its system partitions and whole-device operations stay protected.
   const systemReason = free ? policy?.layoutReason : policy?.protectedReason
   const protectedDevice = optionsUnavailable || !options || !policy || !!systemReason
+  const availabilityNotice = (
+    <Notice error={!!optionsError}>
+      {optionsError
+        ? tr('storageRead.actionsUnavailable')
+        : systemReason || tr('checking_available_actions_8f7ab614')}
+      {optionsError && onRetryOptions && (
+        <Button onClick={onRetryOptions} disabled={retryingOptions}>
+          {tr('retry_9e506acb')}
+        </Button>
+      )}
+    </Notice>
+  )
   const attached = selected && mounted(selected)
   const point = selected ? volumeMountPoint(selected, mounts) : ''
   const children = selected?.children?.length ?? 0
@@ -250,6 +262,9 @@ export function StorageVolumes({
                   : undefined
             }
             autoReview
+            unavailable={
+              protectedDevice ? availabilityNotice : reason ? <Notice>{reason}</Notice> : undefined
+            }
             disabled={protectedDevice || !!reason}
           />
         </span>
@@ -377,18 +392,8 @@ export function StorageVolumes({
                 {free ? ` · ${bytes((selection!.end! - selection!.start!) * 1048576)}` : ''}
               </p>
             </div>{' '}
-            {protectedDevice ? (
-              <Notice error={!!optionsError}>
-                {optionsError
-                  ? tr('storageRead.actionsUnavailable')
-                  : systemReason || tr('checking_available_actions_8f7ab614')}
-                {optionsError && onRetryOptions && (
-                  <Button onClick={onRetryOptions} disabled={retryingOptions}>
-                    {tr('retry_9e506acb')}
-                  </Button>
-                )}
-              </Notice>
-            ) : (
+            {protectedDevice && availabilityNotice}
+            {options && policy && !systemReason && (
               <div className="context-actions">
                 {free && (
                   <>
@@ -408,7 +413,12 @@ export function StorageVolumes({
                   <>
                     {selected.fstype === 'crypto_LUKS' ? (
                       <>
-                        <LuksActions target={selected.path} unlocked={!!children} />
+                        <LuksActions
+                          target={selected.path}
+                          unlocked={!!children}
+                          disabled={protectedDevice}
+                          unavailable={availabilityNotice}
+                        />
                         {action(
                           'luks.open',
                           tr('unlock_volume_60949765'),
@@ -425,7 +435,11 @@ export function StorageVolumes({
                               children ? tr('select_the_target_volume_first_bbfb3e40') : '',
                             )}
                             {selected.fstype === 'btrfs' && attached && (
-                              <SnapshotActions target={selected.path} />
+                              <SnapshotActions
+                                target={selected.path}
+                                disabled={protectedDevice}
+                                unavailable={availabilityNotice}
+                              />
                             )}
                             {action('mount.settings', tr('mount_options_64cffcf3'), '', {
                               point: point || '/srv/' + (selected.label || selected.name),

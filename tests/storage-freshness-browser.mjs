@@ -204,9 +204,9 @@ try {
     await page.getByRole('button', { name: 'Toggle storage options failure' }).click()
     await expect(page.getByText(text['storageRead.actionsUnavailable'], { exact: false })).toBeVisible()
     await expect(page.getByText(text['checking_available_actions_8f7ab614'], { exact: true })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: text['mount_options_64cffcf3'], exact: true })).toHaveCount(
-      0,
-    )
+    await expect(
+      page.getByRole('button', { name: text['mount_options_64cffcf3'], exact: true }),
+    ).toBeDisabled()
     await page.getByRole('button', { name: 'Allow retry without refreshing' }).click()
     await page.getByRole('button', { name: text.retry_9e506acb, exact: true }).last().click()
     await expect(
@@ -217,6 +217,49 @@ try {
     await page.close()
     console.log(
       'post-success storage options failure: selected mount stayed visible and retry restored actions',
+    )
+  }
+
+  for (const failure of ['Toggle storage options failure', 'Toggle storage read failure']) {
+    const { page, text, errors } = await openFixture()
+    await selectMounts(page, text)
+    await page.getByRole('button', { name: /Fixture volume/ }).click()
+    await page.getByRole('button', { name: text.mount_options_64cffcf3, exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const policy = dialog.getByRole('combobox')
+    const readOnly = dialog.getByRole('checkbox', { name: text.read_only_c5eb2661 })
+    await policy.selectOption('manual')
+    await readOnly.check()
+    const control = (label) =>
+      page.locator('nav[aria-label="Fixture controls"] button').filter({ hasText: label })
+    await control(failure).evaluate((button) => button.click())
+    await expect(dialog.getByRole('button', { name: text.continue_3f75368a, exact: true })).toBeDisabled()
+    await expect(policy).toHaveValue('manual')
+    await expect(readOnly).toBeChecked()
+    assert.deepEqual((await fixtureState(page)).writes, [])
+    await control('Allow retry without refreshing').evaluate((button) => button.click())
+    await dialog.getByRole('button', { name: text.retry_9e506acb, exact: true }).click()
+    await expect(dialog.getByRole('button', { name: text.continue_3f75368a, exact: true })).toBeEnabled()
+    await expect(policy).toHaveValue('manual')
+    await expect(readOnly).toBeChecked()
+    await dialog.getByRole('button', { name: text.continue_3f75368a, exact: true }).click()
+    const confirm = dialog.getByRole('button', { name: text.confirm_0467ae4b, exact: true })
+    await expect(confirm).toBeEnabled()
+    await control(failure).evaluate((button) => button.click())
+    await expect(confirm).toBeDisabled()
+    const writes = (await fixtureState(page)).writes
+    assert.equal(writes.length, 1)
+    assert.equal(writes[0].view, 'plan')
+    assert.equal(JSON.parse(writes[0].body).params.mountPolicy, 'manual')
+    assert.equal(JSON.parse(writes[0].body).params.readOnly, true)
+    await control('Allow retry without refreshing').evaluate((button) => button.click())
+    await dialog.getByRole('button', { name: text.retry_9e506acb, exact: true }).click()
+    await expect(confirm).toBeEnabled()
+    assert.equal((await fixtureState(page)).writes.length, 1)
+    assert.deepEqual(errors, [])
+    await page.close()
+    console.log(
+      `${failure}: open mount draft and reviewed confirmation survive failure; plan/run blocked until retry`,
     )
   }
 } finally {

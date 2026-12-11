@@ -552,6 +552,7 @@ type OperationProps = {
   choices?: Record<string, Choice[]>
   description?: string
   autoReview?: boolean
+  unavailable?: ReactNode
 }
 export function OperationButton({
   actions,
@@ -567,6 +568,7 @@ export function OperationButton({
   onDone,
   description,
   autoReview = false,
+  unavailable,
 }: OperationProps) {
   const [open, setOpen] = useState(false)
   return (
@@ -596,6 +598,8 @@ export function OperationButton({
       {open && (
         <OperationForm
           actions={actions}
+          disabled={disabled}
+          unavailable={unavailable}
           initial={initial}
           context={context}
           candidatesFor={candidatesFor}
@@ -621,6 +625,8 @@ function OperationForm({
   choices: providedChoices,
   description,
   autoReview = false,
+  disabled = false,
+  unavailable,
   onDone,
 }: OperationProps & {
   onDone: () => void
@@ -688,6 +694,7 @@ function OperationForm({
           : sent
   const plan = useMutation({
     mutationFn: () => {
+      if (disabled) throw new Error(tr('unavailable_425e209c'))
       if (['user.create', 'user.password'].includes(action) && params.password !== params.passwordConfirm)
         throw new Error(tr('passwords_do_not_match_a73dc9b1'))
       if (invalidFolderName)
@@ -715,6 +722,7 @@ function OperationForm({
   })
   const run = useMutation({
     mutationFn: async (requestedAction?: string) => {
+      if (disabled) throw new Error(tr('unavailable_425e209c'))
       const selectedAction = requestedAction ?? action
       const reviewed =
         selectedAction === action
@@ -771,11 +779,11 @@ function OperationForm({
   const reviewsItself = autoReview && editable.every((f) => f.optional)
   const started = useRef(false)
   useEffect(() => {
-    if (reviewsItself && !started.current) {
+    if (reviewsItself && !disabled && !started.current) {
       started.current = true
       plan.mutate()
     }
-  }, [reviewsItself, plan])
+  }, [reviewsItself, disabled, plan])
   const change = (key: string, value: unknown) => {
     setParams((p) => ({ ...p, [key]: value }))
     plan.reset()
@@ -882,14 +890,14 @@ function OperationForm({
                 <>
                   <Button
                     className="primary"
-                    disabled={!plan.data || run.isPending || action === 'file.delete'}
+                    disabled={disabled || !plan.data || run.isPending || action === 'file.delete'}
                     onClick={() => run.mutate('file.trash')}
                   >
                     {tr('move_to_trash_f8b39dea')}
                   </Button>
                   <Button
                     className="danger"
-                    disabled={!plan.data || run.isPending}
+                    disabled={disabled || !plan.data || run.isPending}
                     onClick={() => run.mutate('file.delete')}
                   >
                     {tr('delete_86ea33ae')}
@@ -898,7 +906,7 @@ function OperationForm({
               ) : (
                 <Button
                   className="primary"
-                  disabled={!plan.data || run.isPending}
+                  disabled={disabled || !plan.data || run.isPending}
                   onClick={() => run.mutate()}
                 >
                   {operations[action].label}
@@ -965,7 +973,7 @@ function OperationForm({
                     ? 'danger'
                     : 'primary'
                 }
-                disabled={run.isPending}
+                disabled={disabled || run.isPending}
                 onClick={() => run.mutate()}
               >
                 {action === 'filesystem.remove' || action === 'storage.archive-journal'
@@ -978,6 +986,7 @@ function OperationForm({
               <Button
                 className="primary"
                 disabled={
+                  disabled ||
                   plan.isPending ||
                   unconfirmed ||
                   editable.some(
@@ -1003,6 +1012,7 @@ function OperationForm({
         variant="form"
         intent="edit"
       >
+        {disabled && unavailable}
         {!fileOperation && context.length > 0 && (
           <dl className="operation-context">
             {context.map((item) => (

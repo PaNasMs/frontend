@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   mdiKeyPlus,
@@ -11,7 +12,17 @@ import { tr } from '../i18n/index'
 import { Notice } from '../shared/ui'
 import { managed, OperationButton } from './operations'
 
-export function LuksActions({ target, unlocked }: { target: string; unlocked: boolean }) {
+export function LuksActions({
+  target,
+  unlocked,
+  disabled = false,
+  unavailable,
+}: {
+  target: string
+  unlocked: boolean
+  disabled?: boolean
+  unavailable?: ReactNode
+}) {
   const state = useQuery({
     queryKey: ['storage-luks', target],
     queryFn: () =>
@@ -33,6 +44,8 @@ export function LuksActions({ target, unlocked }: { target: string; unlocked: bo
   return (
     <>
       <OperationButton
+        unavailable={unavailable}
+        disabled={disabled}
         icon={mdiKeyPlus}
         label={tr('storage.key_add')}
         actions={['luks.key-add']}
@@ -41,25 +54,29 @@ export function LuksActions({ target, unlocked }: { target: string; unlocked: bo
         onDone={refresh}
       />
       <OperationButton
+        unavailable={unavailable}
         icon={mdiKeyRemove}
         label={tr('storage.key_remove')}
         actions={['luks.key-remove']}
         initial={{ target }}
         context={[{ key: 'target', label: tr('volume_e36475fc'), value: target }]}
         choices={choices}
-        disabled={!state.data || state.data.slots.length < 2}
+        disabled={disabled || !state.data || state.data.slots.length < 2}
         onDone={refresh}
       />
       <OperationButton
+        unavailable={unavailable}
         icon={configured ? mdiLockOutline : mdiLockOpenVariantOutline}
         label={tr(configured ? 'storage.auto_disable' : 'storage.auto_enable')}
         actions={[configured ? 'luks.auto-disable' : 'luks.auto-enable']}
         initial={{ target }}
         context={[{ key: 'target', label: tr('volume_e36475fc'), value: target }]}
-        disabled={!state.data}
+        disabled={disabled || !state.data}
         onDone={refresh}
       />
       <OperationButton
+        unavailable={unavailable}
+        disabled={disabled}
         icon={mdiContentSaveOutline}
         label={tr('storage.header_backup')}
         actions={['luks.header-backup']}
@@ -67,12 +84,13 @@ export function LuksActions({ target, unlocked }: { target: string; unlocked: bo
         context={[{ key: 'target', label: tr('volume_e36475fc'), value: target }]}
       />
       <OperationButton
+        unavailable={unavailable}
         icon={mdiRestore}
         label={tr('storage.header_restore')}
         actions={['luks.header-restore']}
         initial={{ target }}
         context={[{ key: 'target', label: tr('volume_e36475fc'), value: target }]}
-        disabled={unlocked || !!state.data?.automatic}
+        disabled={disabled || unlocked || !!state.data?.automatic}
         onDone={refresh}
       />
       {state.error && <Notice error>{state.error.message}</Notice>}
