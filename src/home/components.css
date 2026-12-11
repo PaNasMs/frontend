@@ -734,7 +734,7 @@ tbody tr:hover {
   width: 56px;
 }
 .ongoing-tasks {
-  flex: 1 1 0;
+  flex: 1 0 auto;
 }
 .ongoing-compact {
   display: none;

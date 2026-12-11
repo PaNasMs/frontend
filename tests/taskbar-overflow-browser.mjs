@@ -265,6 +265,31 @@ try {
     }).toPass({ timeout: 5000 })
     await page.close()
   }
+  {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 900 } })
+    const url = new URL(fixtureURL())
+    url.searchParams.set('pins', '16')
+    await page.goto(url.href, { waitUntil: 'networkidle' })
+    await expect(page.locator('.ongoing-task')).toHaveCount(2)
+    await expect(page.locator('.pinned-overflow-trigger')).toBeVisible()
+    await expect(async () => {
+      const geometry = await page.locator('.ongoing-tasks').evaluate((group) => {
+        const box = group.getBoundingClientRect()
+        return [...group.children]
+          .map((child) => {
+            const rect = child.getBoundingClientRect()
+            return { width: rect.width, left: rect.left - box.left, right: rect.right - box.right }
+          })
+          .filter((rect) => rect.width > 0)
+      })
+      assert.ok(
+        geometry.every((rect) => rect.left >= -1 && rect.right <= 1),
+        JSON.stringify(geometry),
+      )
+      await assertNoOverflowOrOverlap(page, 1024)
+    }).toPass({ timeout: 5000 })
+    await page.close()
+  }
   for (const role of ['admin', 'member']) {
     for (const lang of languages) {
       for (const theme of themes) {
@@ -340,7 +365,7 @@ try {
 
   // Losing pointer capture after the dragged pin moves into overflow must not suppress the next menu click.
   {
-    const page = await browser.newPage({ viewport: { width: 1024, height: 900 } })
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
     const assertRuntimeHealthy = trackRuntime(page)
     await openFixture(page, { role: 'admin', lang: 'en' })
     const visible = page.locator('.pinned-applications > a[data-app-id]')
