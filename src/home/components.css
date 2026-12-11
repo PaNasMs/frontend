@@ -605,6 +605,12 @@ tbody tr:hover {
   padding-right: 0;
   overflow: visible;
 }
+.topbar:not(.phone-taskbar) .application-bar {
+  flex-wrap: nowrap;
+}
+.topbar:not(.phone-taskbar) .application-bar .pinned-applications {
+  flex-grow: 0;
+}
 .application-bar .pinned-overflow-trigger {
   flex: 0 0 var(--control);
   width: var(--control);
@@ -675,6 +681,7 @@ tbody tr:hover {
   color: var(--on-accent);
 }
 .application-separator {
+  flex: 0 0 1px;
   width: 1px;
   height: 24px;
   margin: 0 4px;
@@ -727,7 +734,7 @@ tbody tr:hover {
   width: 56px;
 }
 .ongoing-tasks {
-  flex-shrink: 0;
+  flex: 1 1 0;
 }
 .ongoing-compact {
   display: none;

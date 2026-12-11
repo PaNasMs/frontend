@@ -131,7 +131,10 @@ document.documentElement.dataset.theme = params.get('theme') ?? 'dark'
 document.documentElement.dataset.surface = params.get('surface') ?? 'solid'
 history.replaceState({}, '', '/')
 
-const desktopPins = ['users', 'storage', 'files', 'alpha', 'beta', 'gamma', 'delta', 'epsilon']
+const desktopPins = ['users', 'storage', 'files', 'alpha', 'beta', 'gamma', 'delta', 'epsilon'].slice(
+  0,
+  Number(params.get('pins') ?? 8),
+)
 const phonePins = ['alpha', 'beta', 'gamma']
 let preferences = {
   language,
