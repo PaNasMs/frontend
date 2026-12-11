@@ -13,6 +13,7 @@ import {
   forwardRef,
   type ComponentPropsWithoutRef,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { tr } from '../i18n'
@@ -124,6 +125,8 @@ export function CloseIcon({
 
 const cancelSelector = '[data-dialog-cancel]:not(.close-icon):not(:disabled), [data-cancel]:not(:disabled)'
 
+const WaitingSurfaceFocus = createContext<RefObject<HTMLElement | null> | null>(null)
+
 const ParentDialog = createContext<((active: boolean) => void) | null>(null)
 export type DialogContentProps = ComponentPropsWithoutRef<typeof Dialog.Content> &
   Waiting & {
@@ -156,10 +159,12 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
   },
   ref,
 ) {
+  const surfaceFocus = useContext(WaitingSurfaceFocus)
+  const active = typeof document !== 'undefined' ? document.activeElement : null
   const opener = useRef<HTMLElement | null>(
-    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null,
+    active instanceof HTMLElement && active !== document.body && !active.closest('.waiting-overlay')
+      ? active
+      : (surfaceFocus?.current ?? null),
   )
   const discardID = useId()
   const localRef = useRef<HTMLDivElement | null>(null)
@@ -394,10 +399,22 @@ export function WaitingSurface({
   children,
   className = '',
 }: Waiting & { children: ReactNode; className?: string }) {
+  const focused = useRef<HTMLElement | null>(null)
   return (
-    <div className={'waiting-surface ' + className}>
-      {children}
-      {busy && <WaitingOverlay message={message} hint={hint} />}
-    </div>
+    <WaitingSurfaceFocus.Provider value={focused}>
+      <div
+        className={'waiting-surface ' + className}
+        onFocusCapture={(event) => {
+          if (
+            event.target instanceof HTMLElement &&
+            !event.target.closest('[role="dialog"], .waiting-overlay')
+          )
+            focused.current = event.target
+        }}
+      >
+        {children}
+        {busy && <WaitingOverlay message={message} hint={hint} />}
+      </div>
+    </WaitingSurfaceFocus.Provider>
   )
 }

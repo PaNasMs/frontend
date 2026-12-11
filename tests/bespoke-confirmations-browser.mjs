@@ -292,6 +292,7 @@ try {
           await checkDialogGeometry(moduleDisable)
           await expect(dialog.getByRole('button', { name: t.cancel_0ec753be, exact: true })).toBeFocused()
           await dialog.getByRole('button', { name: t.cancel_0ec753be, exact: true }).click()
+          await expect(enableButton).toBeFocused()
           await page
             .getByRole('button', { name: new RegExp(`${t.enable_66be7e0c} Disabled fixture`) })
             .first()
