@@ -353,7 +353,10 @@ async function behaviorTests() {
   assert.equal(state.writes.at(-1).body.fingerprint, 'fingerprint:system.hostname')
   assert.equal(state.writes.at(-1).body.confirmation, 'confirm:system.hostname')
 
+  await expect(page.locator('#hostname-address a')).toHaveAttribute('href', /rejected-host-change\.local/)
+  await expect(apply).toBeDisabled()
   await hostname.fill('unsaved-navigation-draft')
+  await expect(apply).toBeEnabled()
   await page.getByRole('link', { name: 'Web', exact: true }).click()
   const discardDialog = page.getByRole('dialog')
   await expect(discardDialog).toBeVisible()

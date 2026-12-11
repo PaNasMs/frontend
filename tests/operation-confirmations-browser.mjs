@@ -61,6 +61,21 @@ try {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   assert.equal(await runCount(), 0, 'Escape after review must not submit')
 
+  for (const dismiss of ['cancel', 'escape']) {
+    await open('Format fixture volume')
+    await page.getByRole('dialog').getByRole('combobox').selectOption('btrfs')
+    await review()
+    if (dismiss === 'cancel')
+      await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+    else await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    assert.equal(
+      await runCount(),
+      0,
+      'dismissing an edited reviewed operation must not submit or ask to discard twice',
+    )
+  }
+
   // Check that confirmation submits the reviewed action, parameters and server tokens verbatim.
   await open('Format fixture volume')
   await review()

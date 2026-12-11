@@ -511,6 +511,36 @@ try {
     await page.close()
   }
 
+  for (const linked of [true, false]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    await openProfile(page, '/profile/notifications', 'en', 'dark', 'glass')
+    await page.evaluate((linked) => {
+      const telegram = window.accessConfirmationFixture.telegram
+      telegram.linked = linked
+      telegram.pending = { ready: true, name: 'Pending replacement account', expires: 9999999999 }
+    }, linked)
+    await fixtureAction(page, 'refresh')
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    if (linked) {
+      let current = await assertConfirmation(page, [telegramName], 1440)
+      assert.equal((await writes(page)).length, 0)
+      await current.cancel.click()
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+      current = await assertConfirmation(page, [telegramName], 1440)
+      await current.danger.click()
+    }
+    await expect
+      .poll(
+        async () =>
+          (await writes(page)).filter(
+            (write) => write.path === '/api/v1/notification-telegram-link' && write.method === 'DELETE',
+          ).length,
+      )
+      .toBe(1)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.close()
+  }
+
   // Telegram's captured name must still match the polled link before deletion.
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })

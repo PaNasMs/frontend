@@ -607,7 +607,17 @@ function TelegramConnection() {
             <Button type="button" onClick={() => action.mutate('confirm')}>
               {tr('delivery.confirmLink')}
             </Button>
-            <Button type="button" onClick={() => action.mutate('unlink')}>
+            <Button
+              type="button"
+              disabled={!!data.error}
+              onClick={() => {
+                if (data.error) return
+                if (data.data?.linked) {
+                  action.reset()
+                  setUnlink({ name: data.data.name })
+                } else action.mutate('unlink')
+              }}
+            >
               {tr('delivery.cancelLink')}
             </Button>
           </div>
