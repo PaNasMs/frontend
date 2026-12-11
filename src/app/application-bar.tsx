@@ -295,6 +295,7 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
       >
         <Icon path={mdiViewDashboardOutline} />
       </button>
+      {!phone && <span className="application-separator launcher-separator" aria-hidden="true" />}
       <NavLink
         className="desktop-home"
         to="/"
@@ -304,7 +305,19 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
       >
         <Icon path={mdiMonitorDashboard} />
       </NavLink>
-      <nav ref={pins} className="pinned-applications" aria-label={tr('pinned_applications_ea84a502')}>
+      <nav
+        ref={pins}
+        className="pinned-applications"
+        aria-label={tr('pinned_applications_ea84a502')}
+        style={
+          phone
+            ? undefined
+            : {
+                flexBasis: `calc(${ids.length} * var(--control) + ${Math.max(0, ids.length - 1)} * 2px)`,
+                minWidth: ids.length ? undefined : 0,
+              }
+        }
+      >
         {ids.slice(0, visibleCount).map((id) => renderPin(id))}
         {visibleCount < ids.length && (
           <button

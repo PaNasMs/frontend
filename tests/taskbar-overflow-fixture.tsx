@@ -29,6 +29,10 @@ const moduleIDs = [
   'eta',
   'theta',
   'iota',
+  'kappa',
+  'lambda',
+  'mu',
+  'nu',
 ]
 const params = new URLSearchParams(location.search)
 const language = params.get('lang') ?? 'en'
@@ -131,7 +135,7 @@ document.documentElement.dataset.theme = params.get('theme') ?? 'dark'
 document.documentElement.dataset.surface = params.get('surface') ?? 'solid'
 history.replaceState({}, '', '/')
 
-const desktopPins = ['users', 'storage', 'files', 'alpha', 'beta', 'gamma', 'delta', 'epsilon']
+const desktopPins = moduleIDs.slice(0, Number(params.get('pins') ?? 8))
 const phonePins = ['alpha', 'beta', 'gamma']
 let preferences = {
   language,

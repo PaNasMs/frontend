@@ -230,6 +230,66 @@ async function verifyPinOverflow(page, lang, width) {
 }
 
 try {
+  for (const pins of [0, 1, 3, 8]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const url = new URL(fixtureURL())
+    url.searchParams.set('pins', String(pins))
+    await page.goto(url.href, { waitUntil: 'networkidle' })
+    await expect(page.locator('.pinned-applications > a')).toHaveCount(pins)
+    await expect(async () => {
+      const layout = await page.locator('.application-bar').evaluate((bar) => {
+        const box = (selector) => bar.querySelector(selector).getBoundingClientRect()
+        const menu = box('.app-launcher'),
+          first = box('.launcher-separator')
+        const home = box('.desktop-home'),
+          last = box('.application-separator:not(.launcher-separator)')
+        const icons = bar.querySelectorAll('.pinned-applications > a')
+        const end = icons.length ? icons[icons.length - 1].getBoundingClientRect().right : home.right
+        const tasks = box('.ongoing-tasks'),
+          indicator = box('.fixture-background-indicator')
+        return {
+          menuGap: first.left - menu.right,
+          homeGap: home.left - first.right,
+          pinGap: last.left - end,
+          taskStart: tasks.left - last.right,
+          taskEnd: indicator.left - tasks.right,
+          taskWidth: tasks.width,
+        }
+      })
+      assert.ok(layout.menuGap >= 0 && layout.menuGap <= 12, JSON.stringify(layout))
+      assert.ok(layout.homeGap >= 0 && layout.homeGap <= 12, JSON.stringify(layout))
+      assert.ok(layout.pinGap >= 0 && layout.pinGap <= 16, JSON.stringify(layout))
+      assert.ok(layout.taskStart >= 0 && layout.taskStart <= 20, JSON.stringify(layout))
+      assert.ok(layout.taskEnd >= 0 && layout.taskEnd <= 8, JSON.stringify(layout))
+      assert.ok(layout.taskWidth > 500, JSON.stringify(layout))
+    }).toPass({ timeout: 5000 })
+    await page.close()
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 900 } })
+    const url = new URL(fixtureURL())
+    url.searchParams.set('pins', '16')
+    await page.goto(url.href, { waitUntil: 'networkidle' })
+    await expect(page.locator('.ongoing-task')).toHaveCount(2)
+    await expect(page.locator('.pinned-overflow-trigger')).toBeVisible()
+    await expect(async () => {
+      const geometry = await page.locator('.ongoing-tasks').evaluate((group) => {
+        const box = group.getBoundingClientRect()
+        return [...group.children]
+          .map((child) => {
+            const rect = child.getBoundingClientRect()
+            return { width: rect.width, left: rect.left - box.left, right: rect.right - box.right }
+          })
+          .filter((rect) => rect.width > 0)
+      })
+      assert.ok(
+        geometry.every((rect) => rect.left >= -1 && rect.right <= 1),
+        JSON.stringify(geometry),
+      )
+      await assertNoOverflowOrOverlap(page, 1024)
+    }).toPass({ timeout: 5000 })
+    await page.close()
+  }
   for (const role of ['admin', 'member']) {
     for (const lang of languages) {
       for (const theme of themes) {
@@ -305,7 +365,7 @@ try {
 
   // Losing pointer capture after the dragged pin moves into overflow must not suppress the next menu click.
   {
-    const page = await browser.newPage({ viewport: { width: 1024, height: 900 } })
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
     const assertRuntimeHealthy = trackRuntime(page)
     await openFixture(page, { role: 'admin', lang: 'en' })
     const visible = page.locator('.pinned-applications > a[data-app-id]')
@@ -357,7 +417,8 @@ try {
     const assertRuntimeHealthy = trackRuntime(page)
     await openFixture(page, { role: 'admin', lang: 'en' })
     await page.addStyleTag({
-      content: '.topbar { max-width: 420px; flex-wrap: wrap; } .topbar-right { flex-wrap: wrap; }',
+      content:
+        '.topbar { max-width: 420px; flex-wrap: wrap; } .topbar .application-bar { flex-basis: 100%; } .topbar-right { flex-wrap: wrap; }',
     })
     const topbar = page.locator('header.topbar')
     const topbarRect = await topbar.boundingBox()
