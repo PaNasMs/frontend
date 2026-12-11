@@ -53,7 +53,7 @@ try {
     await page.goto((process.env.FRONTEND_TEST_URL ?? 'http://127.0.0.1:5173') + '/modules')
     const install = page.getByRole('button', { name: 'Install 2.0', exact: true })
     const dialog = page.getByRole('dialog', { name: 'Install modules' })
-    const confirm = dialog.getByRole('button', { name: 'Confirm', exact: true })
+    const confirm = dialog.getByRole('button', { name: 'Install modules · Notes', exact: true })
     await install.click()
     await expect(dialog.getByText('Install: Notes 2.0')).toBeVisible()
     await expect(dialog.getByText('Install: Parser 1.1')).toBeVisible()
