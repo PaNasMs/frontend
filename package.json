@@ -13,7 +13,8 @@
     "format:check": "prettier --check src tests",
     "test:dialogs": "node tests/dialogs-browser.mjs",
     "test:unit": "node --test tests/*.test.mjs",
-    "build:modules": "tsc -p tsconfig.modules.json && PANASMS_MODULE=files vite build --config module.vite.config.ts && PANASMS_MODULE=terminal vite build --config module.vite.config.ts && PANASMS_MODULE=cloud-sync vite build --config module.vite.config.ts"
+    "build:modules": "tsc -p tsconfig.modules.json && PANASMS_MODULE=files vite build --config module.vite.config.ts && PANASMS_MODULE=terminal vite build --config module.vite.config.ts && PANASMS_MODULE=cloud-sync vite build --config module.vite.config.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
