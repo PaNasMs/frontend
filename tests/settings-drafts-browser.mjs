@@ -168,7 +168,12 @@ async function mockAPI(page) {
           return route.fulfill({ status: 503, json: { error: 'Synthetic notification save rejection' } })
         }
         state.notificationSettings = { ...state.notificationSettings, config: clone(body) }
-        return route.fulfill({ json: clone(state.notificationSettings) })
+        const saved = clone(state.notificationSettings)
+        if (state.holdNotificationSave)
+          await new Promise((resolve) => {
+            state.releaseNotificationSave = resolve
+          })
+        return route.fulfill({ json: saved })
       }
     }
     if (resource === 'notification-profile') {
@@ -194,7 +199,12 @@ async function mockAPI(page) {
           ...body,
           secretConfigured: !!body.clientSecret || state.external[provider].secretConfigured,
         }
-        return route.fulfill({ json: clone(state.external[provider]) })
+        const saved = clone(state.external[provider])
+        if (state.holdProviderSave)
+          await new Promise((resolve) => {
+            state.releaseProviderSave = resolve
+          })
+        return route.fulfill({ json: saved })
       }
     }
     if (resource === 'health') return route.fulfill({ json: { status: 'ok', product: 'PaNasMs' } })
@@ -281,7 +291,7 @@ async function assertFontAndFormGeometry(page, label) {
         `${label}: ${item.label} outside viewport`,
       )
       assert.ok(item.hit, `${label}: ${item.label} center is occluded`)
-      if (item.label) assert.ok(item.height >= 43.9, `${label}: ${item.label} target height ${item.height}px`)
+      assert.ok(item.height >= 43.9, `${label}: ${item.label} target height ${item.height}px`)
     }
   }).toPass({ timeout: 4000 })
 }
@@ -486,6 +496,21 @@ async function behaviorTests() {
     await notificationsPage.getByLabel(strings['delivery.token'], { exact: true }).inputValue(),
     '',
   )
+  await expect(saveNotifications).toBeDisabled()
+  await smtpHost.fill('smtp.pending-save.invalid')
+  notificationsState.holdNotificationSave = true
+  await saveNotifications.click()
+  await expect.poll(() => !!notificationsState.releaseNotificationSave).toBe(true)
+  notificationsState.notificationSettings.config.smtp.host = 'smtp.newer-remote.invalid'
+  await fixtureRefresh(notificationsPage, [['notification-settings']])
+  notificationsState.releaseNotificationSave()
+  await expect(
+    notificationsPage.getByRole('status').filter({ hasText: strings['forms.changed'] }),
+  ).toBeVisible()
+  await expect(smtpHost).toHaveValue('smtp.pending-save.invalid')
+  await expect(saveNotifications).toBeDisabled()
+  await notificationsPage.getByRole('button', { name: strings['forms.reload'], exact: true }).click()
+  await expect(smtpHost).toHaveValue('smtp.newer-remote.invalid')
   await notificationsPage.close()
 
   const preferencesPage = await browser.newPage({ viewport: { width: 1440, height: 900 } })
@@ -509,13 +534,14 @@ async function behaviorTests() {
   await expect(prefsApply).toBeDisabled()
   await preferencesPage.getByRole('button', { name: strings['forms.reload'], exact: true }).click()
   await expect(email).toHaveValue('second@fixture.invalid')
+  const expectedPreferences = clone(preferencesState.notificationProfile.preferences)
   await email.fill('saved@fixture.invalid')
   await prefsApply.click()
   await expect
     .poll(() => preferencesState.writes.filter((write) => write.resource === 'notification-profile').length)
     .toBe(1)
   assert.deepEqual(preferencesState.writes.at(-1).body, {
-    ...preferencesState.notificationProfile.preferences,
+    ...expectedPreferences,
     email: 'saved@fixture.invalid',
   })
   await preferencesPage.close()
@@ -555,6 +581,19 @@ async function behaviorTests() {
     enabled: false,
   })
   await expect(providerSecret).toHaveValue('')
+  await providerID.fill('pending-provider-save')
+  await providerSecret.fill('synthetic-pending-provider-secret')
+  providerState.holdProviderSave = true
+  await providerApply.click()
+  await expect.poll(() => !!providerState.releaseProviderSave).toBe(true)
+  providerState.external.google.clientId = 'newer-remote-provider'
+  await fixtureRefresh(providerPage, [['external-settings', 'google']])
+  providerState.releaseProviderSave()
+  await expect(providerPage.getByRole('status').filter({ hasText: strings['forms.changed'] })).toBeVisible()
+  await expect(providerID).toHaveValue('pending-provider-save')
+  await expect(providerApply).toBeDisabled()
+  await providerPage.getByRole('button', { name: strings['forms.reload'], exact: true }).click()
+  await expect(providerID).toHaveValue('newer-remote-provider')
   await providerPage.close()
 
   const updatesPage = await browser.newPage({ viewport: { width: 1440, height: 900 } })

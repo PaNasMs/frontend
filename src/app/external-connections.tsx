@@ -68,9 +68,12 @@ function ProviderSettingsForm({ provider }: { provider: Provider }) {
         clientSecret: draft.clientSecret,
         enabled: draft.enabled,
       }),
-    onSuccess: (value) => {
-      form.reset({ clientId: value.clientId, enabled: value.enabled, clientSecret: '' })
-      q.setQueryData(['external-settings', provider], value)
+    onMutate: () => q.getQueryData<ProviderSettings>(['external-settings', provider]),
+    onSuccess: (value, _variables, observed) => {
+      if (q.getQueryData(['external-settings', provider]) === observed) {
+        form.reset({ clientId: value.clientId, enabled: value.enabled, clientSecret: '' })
+        q.setQueryData(['external-settings', provider], value)
+      }
       void q.invalidateQueries({ queryKey: ['external-providers'] })
       notify(tr('external.saved'))
     },
@@ -246,7 +249,10 @@ export function ProviderConnect({
         onComplete?.(value.grantId)
         return
       }
-      if (!value.url) { setError(tr('external.unavailable')); return }
+      if (!value.url) {
+        setError(tr('external.unavailable'))
+        return
+      }
       setAuthorizeURL(value.url)
       setWaiting(true)
       window.open(value.url, '_blank', 'noopener,noreferrer')
@@ -313,9 +319,20 @@ export function ProviderConnect({
         }}
       >
         <Icon path={providerIcons[providerId]} />
-        {tr(grant ? (providerId === 'github' ? 'external.allowGitHubRepos' : providerId === 'dropbox' ? 'external.allowDropbox' : 'external.allowDrive') : link ? 'external.linkProvider' : 'external.signInProvider', {
-          provider: providerNames[providerId],
-        })}
+        {tr(
+          grant
+            ? providerId === 'github'
+              ? 'external.allowGitHubRepos'
+              : providerId === 'dropbox'
+                ? 'external.allowDropbox'
+                : 'external.allowDrive'
+            : link
+              ? 'external.linkProvider'
+              : 'external.signInProvider',
+          {
+            provider: providerNames[providerId],
+          },
+        )}
       </Button>
       <Dialog.Root
         open={open}
@@ -335,7 +352,11 @@ export function ProviderConnect({
                   <Dialog.Title>
                     {tr(
                       grant
-                        ? (providerId === 'github' ? 'external.allowGitHubRepos' : providerId === 'dropbox' ? 'external.allowDropbox' : 'external.allowDrive')
+                        ? providerId === 'github'
+                          ? 'external.allowGitHubRepos'
+                          : providerId === 'dropbox'
+                            ? 'external.allowDropbox'
+                            : 'external.allowDrive'
                         : link
                           ? 'external.linkProvider'
                           : 'external.signInProvider',
@@ -346,9 +367,13 @@ export function ProviderConnect({
                 <Dialog.Description>
                   {tr(
                     grant
-                      ? providerId === 'github' ? 'external.githubReposHelp' : providerId === 'dropbox' ? 'external.dropboxFilesHelp' : grant.capability === 'google-drive-readonly'
-                        ? 'external.driveReadHelp'
-                        : 'external.driveHelp'
+                      ? providerId === 'github'
+                        ? 'external.githubReposHelp'
+                        : providerId === 'dropbox'
+                          ? 'external.dropboxFilesHelp'
+                          : grant.capability === 'google-drive-readonly'
+                            ? 'external.driveReadHelp'
+                            : 'external.driveHelp'
                       : link
                         ? 'external.linkHelp'
                         : 'external.loginHelp',
@@ -389,7 +414,14 @@ export function ProviderConnect({
               </label>
             )}
             {link && !grant && providerId !== 'github' && !waiting && (
-              <label className="check"><input type="checkbox" checked={fileAccess} onChange={e => setFileAccess(e.target.checked)} />{tr('external.fileAccessOnLink')}</label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={fileAccess}
+                  onChange={(e) => setFileAccess(e.target.checked)}
+                />
+                {tr('external.fileAccessOnLink')}
+              </label>
             )}
             {waiting && (
               <div className="external-oauth-wait">
