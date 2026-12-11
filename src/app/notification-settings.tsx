@@ -47,9 +47,12 @@ export function NotificationSettings() {
     setDraft({ ...draft, smtp: { ...draft.smtp, [key]: value } })
   const save = useMutation({
     mutationFn: () => request<Settings>('notification-settings', 'PUT', draft),
-    onSuccess: (value) => {
-      reset(value.config)
-      q.setQueryData(['notification-settings'], value)
+    onMutate: () => q.getQueryData<Settings>(['notification-settings']),
+    onSuccess: (value, _variables, observed) => {
+      if (q.getQueryData(['notification-settings']) === observed) {
+        reset(value.config)
+        q.setQueryData(['notification-settings'], value)
+      }
       void q.invalidateQueries({ queryKey: ['notification-profile'] })
       notify(tr('delivery.saved'))
     },
