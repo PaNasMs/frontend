@@ -1748,13 +1748,14 @@ td {
   flex: 0 0 28px;
 }
 .folder-picker .folder-tree-row > button:last-child {
+  overflow-wrap: anywhere;
   min-width: 0;
   flex: 1;
   gap: 6px;
 }
 @media (max-width: 600px) {
   .folder-picker-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .folder-picker-tree {
     border-inline-end: 0;
