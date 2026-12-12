@@ -1,5 +1,8 @@
 {
   "ui.waitBeforeLeaving": "Wait for the current operation to finish before leaving. You can cancel this navigation and keep the operation view open.",
+  "forms.repeatPassword": "Enter the same new password in both fields.",
+  "wifi.ssidBytes": "{{count}} of 32 bytes. Some characters use more than one byte.",
+  "wifi.apPasswordHint": "Use 8–63 English letters, digits, spaces or ASCII symbols.",
   "forms.changed": "Settings changed elsewhere. Your edits are preserved. Discard them and reload the current settings before saving.",
   "forms.reload": "Discard edits and reload",
   "cooling.frequency_limit": "Maximum CPU frequency",

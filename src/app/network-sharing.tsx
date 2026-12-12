@@ -1,7 +1,21 @@
+import { useAccessPointFields } from './access-point-fields'
 import { DialogContent } from '../shared/ui'
 import { useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { mdiShareVariantOutline, mdiPencilOutline, mdiPlay, mdiStop, mdiDeleteOutline, mdiClose, mdiArrowRight, mdiCheck, mdiLan, mdiWifi, mdiEyeOutline, mdiKeyVariant } from '@mdi/js'
+import {
+  mdiShareVariantOutline,
+  mdiPencilOutline,
+  mdiPlay,
+  mdiStop,
+  mdiDeleteOutline,
+  mdiClose,
+  mdiArrowRight,
+  mdiCheck,
+  mdiLan,
+  mdiWifi,
+  mdiEyeOutline,
+  mdiKeyVariant,
+} from '@mdi/js'
 import { Button, Icon, Notice } from '../shared/ui'
 import { tr } from '../i18n'
 
@@ -247,6 +261,7 @@ function SharingWizard({
   const allowed = (candidate: ShareInterface) =>
     destinationReason(candidate, upstream, interfaces, outputs, group?.id)
 
+  const fields = useAccessPointFields(ap.ssid, ap.password ?? '', !!group?.wifi[apName], apName)
   const valid =
     step === 0
       ? outputs.length > 0 &&
@@ -256,9 +271,7 @@ function SharingWizard({
         })
       : last
         ? name.trim().length > 0
-        : new TextEncoder().encode(ap.ssid).length > 0 &&
-          new TextEncoder().encode(ap.ssid).length <= 32 &&
-          ((group?.wifi[apName] && !ap.password) || /^[\x20-\x7E]{8,63}$/.test(ap.password ?? ''))
+        : fields.valid
   return (
     <Dialog.Root
       open
@@ -377,17 +390,20 @@ function SharingWizard({
                   {tr('share.ssid')}
                   <input
                     maxLength={32}
+                    {...fields.name.input}
                     value={ap.ssid}
                     onChange={(e) => setAP({ ssid: e.target.value })}
                     disabled={busy}
                   />
                 </label>
+                {fields.name.feedback}
                 <label className="field">
                   {tr('share.password')}
                   <div className="share-password">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
+                      {...fields.secret.input}
                       value={ap.password ?? ''}
                       placeholder={group?.wifi[apName] ? tr('share.keepPassword') : ''}
                       onChange={(e) => setAP({ password: e.target.value })}
@@ -416,6 +432,7 @@ function SharingWizard({
                     </Button>
                   </div>
                 </label>
+                {fields.secret.feedback}
                 <label className="field">
                   {tr('share.band')}
                   <select value={ap.band} disabled={busy} onChange={(e) => setAP({ band: e.target.value })}>

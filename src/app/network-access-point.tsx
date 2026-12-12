@@ -1,3 +1,4 @@
+import { useAccessPointFields } from './access-point-fields'
 import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { mdiCheck, mdiClose } from '@mdi/js'
@@ -32,11 +33,8 @@ export function AccessPointDialog({
   const [channel, setChannel] = useState(original.channel ?? 0)
   const [password, setPassword] = useState('')
   const channels = iface.sharing?.channels?.[band] ?? []
-  const valid =
-    new TextEncoder().encode(ssid).length >= 1 &&
-    new TextEncoder().encode(ssid).length <= 32 &&
-    (!password || /^[\x20-\x7E]{8,63}$/.test(password)) &&
-    (channel === 0 || channels.includes(channel))
+  const fields = useAccessPointFields(ssid, password, true)
+  const valid = fields.valid && (channel === 0 || channels.includes(channel))
   const dirty =
     ssid !== original.ssid || band !== original.band || channel !== (original.channel ?? 0) || !!password
   return (
@@ -115,6 +113,7 @@ export function AccessPointDialog({
             className="network-ap-form"
             onSubmit={async (event) => {
               event.preventDefault()
+              if (!valid || busy || disabled || !dirty) return
               if (
                 await run('network.share.wifi', {
                   id: group.id,
@@ -131,11 +130,13 @@ export function AccessPointDialog({
             <label className="field">
               SSID
               <input
+                {...fields.name.input}
                 value={ssid}
                 disabled={busy || disabled}
                 onChange={(event) => setSSID(event.target.value)}
               />
             </label>
+            {fields.name.feedback}
             <label className="field">
               {tr('share.band')}
               <select
@@ -173,12 +174,14 @@ export function AccessPointDialog({
               <input
                 type="password"
                 autoComplete="new-password"
+                {...fields.secret.input}
                 value={password}
                 placeholder={tr('network.keepPassword')}
                 disabled={busy || disabled}
                 onChange={(event) => setPassword(event.target.value)}
               />
             </label>
+            {fields.secret.feedback}
             <dl>
               <dt>{tr('wifi.security')}</dt>
               <dd>WPA2-Personal (PSK)</dd>
