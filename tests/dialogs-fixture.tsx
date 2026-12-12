@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import * as Dialog from '@radix-ui/react-dialog'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
+import { SectionNav } from '../src/shared/section-nav'
 import { DialogContent } from '../src/shared/waiting'
 import { MultiSelect } from '../src/shared/multi-select'
 import { NotificationToasts, notify } from '../src/app/notifications'
@@ -11,6 +12,7 @@ import '../src/style.css'
 import '../src/design-system.css'
 import '../src/home/components.css'
 function Fixture() {
+  const [section, setSection] = useState('0')
   const [listOpen, setListOpen] = useState(false)
   const [listVersion, setListVersion] = useState(0)
   const [open, setOpen] = useState(false)
@@ -22,6 +24,18 @@ function Fixture() {
   const [members, setMembers] = useState<string[]>([])
   return (
     <div data-theme={theme} style={{ minHeight: '160vh', padding: 24 }}>
+      {location.search === '?sections' && (
+        <div className="section-layout">
+          <SectionNav
+            label="Sections"
+            tabs={false}
+            objects
+            items={Array.from({ length: 60 }, (_, i) => ({ id: String(i), title: 'Folder ' + i }))}
+            value={section}
+            onChange={setSection}
+          />
+        </div>
+      )}
       <button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Theme</button>
       <button
         onClick={() =>
