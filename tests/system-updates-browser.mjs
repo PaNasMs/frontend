@@ -1,3 +1,4 @@
+import { startFixtureTrace } from './fixture-trace.mjs'
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -8,6 +9,7 @@ const browser = await chromium.launch({
   headless: true,
   args: ['--no-sandbox'],
 })
+let finishTrace
 try {
   for (const lang of ['en', 'ru', 'uk']) {
     const text = JSON.parse(await readFile(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url)))
@@ -15,6 +17,11 @@ try {
       for (const material of ['solid', 'glass'])
         for (const width of [320, 1440]) {
           const page = await browser.newPage({ viewport: { width, height: 900 } })
+          finishTrace = await startFixtureTrace(
+            page,
+            base,
+            `system-updates-${lang}-${theme}-${material}-${width}`,
+          )
           const errors = []
           page.on('pageerror', (error) => errors.push(error.message))
           let failRead = true,
@@ -146,12 +153,17 @@ try {
             assert.equal(writes.length, 2)
           }
           assert.deepEqual(errors, [])
+          await finishTrace()
+          finishTrace = undefined
           await page.close()
           console.log(
             `${lang}/${theme}/${material}/${width}: update read, retry, stale draft and save passed`,
           )
         }
   }
+} catch (error) {
+  await finishTrace?.(true)
+  throw error
 } finally {
   await browser.close()
 }

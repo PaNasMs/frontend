@@ -1,3 +1,4 @@
+import { startFixtureTrace } from './fixture-trace.mjs'
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 
@@ -7,6 +8,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 })
 
+let finishTrace
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const pageErrors = []
@@ -23,6 +25,7 @@ try {
     if (response.status() >= 400) failedResponses.push({ url: response.url(), status: response.status() })
   })
   const baseUrl = process.env.OPERATION_CONFIRMATIONS_TEST_URL ?? 'http://127.0.0.1:15176'
+  finishTrace = await startFixtureTrace(page, baseUrl, 'operation-confirmations')
   const fixtureUrl = baseUrl + '/tests/operation-confirmations.html'
   const state = () => page.evaluate(() => window.operationConfirmationFixture)
   const open = async (label) => page.getByRole('button', { name: label, exact: true }).click()
@@ -299,6 +302,10 @@ try {
   console.log(
     'PASS operation confirmations: real async review/cancel focus, exact reviewed submissions, file and snapshot decisions, EN/RU/UK × four themes × 320/1440 layout, loaded font, overflow and button hit testing',
   )
+  await finishTrace()
+} catch (error) {
+  await finishTrace?.(true)
+  throw error
 } finally {
   await browser.close()
 }
