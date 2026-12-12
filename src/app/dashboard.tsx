@@ -1,3 +1,4 @@
+import { RadioOption } from '../shared/radio-option'
 import { useQueryValue } from './navigation'
 import { tr } from '../i18n/index'
 import { WallpaperSettings } from './wallpaper'
@@ -676,15 +677,15 @@ export function HistoryPage() {
               [168, 'week_9207563d'],
             ] as const
           ).map(([value, label]) => (
-            <button
-              type="button"
-              role="radio"
+            <RadioOption
+              name="history-period"
+              value={value}
               key={value}
-              aria-checked={hours === value}
-              onClick={() => setHours(value)}
+              checked={hours === value}
+              onSelect={() => setHours(value)}
             >
               {tr(label)}
-            </button>
+            </RadioOption>
           ))}
         </div>
       </div>
