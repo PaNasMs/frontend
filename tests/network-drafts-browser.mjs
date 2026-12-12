@@ -128,6 +128,8 @@ async function runBehavior() {
   let readCalls = 0
   const writes = []
   let job
+  let rejectRun = false
+  let holdJob = false
   let access = {
     config: {
       enabled: false,
@@ -170,7 +172,8 @@ async function runBehavior() {
         return route.fulfill({
           json: { fingerprint: 'synthetic-plan-fingerprint', confirmation: 'synthetic-confirmation' },
         })
-      job = { id: body.id, status: 'succeeded', stage: 'complete' }
+      if (rejectRun) return route.fulfill({ json: { error: 'Access plan expired' } })
+      job = { id: body.id, action: body.action, status: holdJob ? 'running' : 'succeeded', stage: 'applying' }
       return route.fulfill({ json: { id: body.id } })
     }
     if (view === 'jobs') return route.fulfill({ json: job ? [job] : [] })
@@ -263,6 +266,29 @@ async function runBehavior() {
   await retry.click()
   await expect(ssid).toHaveValue('Synthetic active draft 123456')
   await expect(apply).toBeEnabled()
+
+  rejectRun = true
+  await apply.click()
+  await confirmAccess.click()
+  await expect(accessDialog.getByText('Access plan expired')).toBeVisible()
+  await expect(ssid).toHaveValue('Synthetic active draft 123456')
+  rejectRun = false
+  holdJob = true
+  await confirmAccess.click()
+  await expect.poll(() => writes.length).toBe(6)
+  await expect(accessDialog).toHaveCount(0, { timeout: 2000 })
+  assert.equal(job.id, writes[5].body.id)
+  assert.equal(job.status, 'running')
+  await page.getByRole('button', { name: 'Refresh managed access', exact: true }).click()
+  await expect(ssid).toHaveValue('Synthetic active draft 123456')
+  const delay = page.getByRole('spinbutton').first()
+  await delay.fill('120')
+  await expect(apply).toBeDisabled()
+  access = { ...access, config: writes[5].body.params }
+  job.status = 'succeeded'
+  await expect(apply).toBeEnabled({ timeout: 6000 })
+  await expect(ssid).toHaveValue('Synthetic active draft 123456')
+  await expect(delay).toHaveValue('120')
 
   const networksButton = page.getByRole('button', { name: 'Wi-Fi networks wlan-fixture0', exact: true })
   await networksButton.click()
@@ -374,6 +400,76 @@ async function runBehavior() {
   console.log('network draft failure/retry, stale preservation, Wi-Fi and AP recovery passed')
 }
 
+async function rollbackDecision() {
+  const page = await browser.newPage()
+  const writes = []
+  let serverTime = 100
+  let jobs = []
+  await page.route('**/api/v1/**', async (route) => {
+    const url = new URL(route.request().url())
+    const view = url.searchParams.get('view')
+    if (url.pathname.endsWith('/session'))
+      return route.fulfill({ json: { role: 'admin', username: 'operator' } })
+    if (view === 'network')
+      return route.fulfill({
+        json: {
+          serverTime,
+          interfaces: [],
+          routes: [],
+          wifi: null,
+          backend: 'managed',
+          change: {
+            id: 'change-id',
+            user: 'operator',
+            interface: 'eth1',
+            status: 'pending',
+            deadline: 160,
+            addresses: [],
+          },
+        },
+      })
+    if (view === 'jobs') return route.fulfill({ json: jobs })
+    if (view === 'plan') return route.fulfill({ json: { fingerprint: 'plan', confirmation: '' } })
+    if (view === 'run') {
+      const body = route.request().postDataJSON()
+      writes.push(body)
+      jobs = [{ id: body.id, action: body.action, status: 'running' }]
+      return route.fulfill({ json: { id: body.id } })
+    }
+    return route.fulfill({ json: [] })
+  })
+  await page.goto('http://127.0.0.1:15182/tests/network-drafts.html?rollback=1')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('eth1: confirm within 60 seconds')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  assert.equal(writes.length, 0)
+  serverTime = 128
+  await page.reload()
+  await expect(dialog).toContainText('eth1: confirm within 32 seconds')
+  const keep = dialog.getByRole('button', { name: /keep settings/i })
+  const revert = dialog.getByRole('button', { name: 'Restore previous settings' })
+  await expect(revert).toBeEnabled()
+  await keep.press('Enter')
+  await expect.poll(() => writes.length).toBe(1)
+  await expect(revert).toBeDisabled()
+  await page.reload()
+  await expect(dialog).toContainText('eth1')
+  await expect(keep).toBeDisabled()
+  jobs[0].status = 'failed'
+  await expect(revert).toBeEnabled()
+  await revert.press('Enter')
+  await expect.poll(() => writes.length).toBe(2)
+  assert.deepEqual(
+    writes.map((x) => [x.action, x.params.id]),
+    [
+      ['network.confirm', 'change-id'],
+      ['network.rollback', 'change-id'],
+    ],
+  )
+  await page.close()
+}
+
 try {
   const textByLang = {}
   for (const lang of ['en', 'ru', 'uk'])
@@ -382,6 +478,7 @@ try {
     )
 
   await runBehavior()
+  await rollbackDecision()
 
   for (const lang of ['en', 'ru', 'uk']) {
     for (const { theme, surface } of themes) {

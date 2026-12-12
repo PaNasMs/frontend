@@ -18,11 +18,9 @@ import {
 } from '@mdi/js'
 import { tr } from '../i18n'
 import { request, type Accounts } from '../api/client'
-import { managed, OperationButton, type Job } from './operations'
+import { managed, OperationButton } from './operations'
 import { Button, Icon, Notice, DialogContent, SectionNav } from '../shared/ui'
-import { waitForJob } from '../shared/job-completion'
 import { newID } from './dashboard'
-import { notify } from './notifications'
 import { registerModule } from './module-registry'
 import { smbNotReady } from './sharing-access'
 
@@ -325,17 +323,15 @@ function ShareEditor({
   const save = useMutation({
     mutationFn: async () => {
       const p = review.data!
-      const job = await managed<{ id: string }>('run', {
+      await managed<{ id: string }>('run', {
         id: newID(),
         action: 'share.save',
         params,
         fingerprint: p.fingerprint,
         confirmation: p.confirmation,
       })
-      await waitForJob(async () => (await managed<Job[]>('jobs')).find((j) => j.id === job.id))
     },
     onSuccess: () => {
-      notify(tr('shares.saved'))
       done()
     },
   })

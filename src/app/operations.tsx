@@ -1,3 +1,4 @@
+import { handOff } from './background-jobs'
 import { modules } from './module-registry'
 import { FileUploadTasks, useFileUploads } from './file-uploads'
 import { useUpdateTask } from './system-updates'
@@ -132,6 +133,8 @@ export const operations: Record<string, Operation> = {
       },
     ],
   },
+  'file.git-switch': { label: tr('jobs.switchBranch'), fields: [] },
+  'file.permissions': { label: tr('folder_ownership_and_permissions_74a7c536'), fields: [] },
   'file.mkdir': {
     label: tr('create_folder_944b559c'),
     fields: [{ key: 'name', label: tr('folder_name_198ad630') }],
@@ -538,6 +541,11 @@ export async function managed<T>(view: string, body?: unknown, target?: string):
       )
     : await submit()
   if (data.error) throw new Error(data.error)
+  if (id && body && typeof body === 'object' && 'action' in body && typeof body.action === 'string') {
+    const accepted = (data as { id?: string }).id
+    if (typeof accepted === 'string' && accepted && handOff(accepted, body.action))
+      notify(tr('the_configuration_task_has_been_submitted_see_the__51d4096a'))
+  }
   return data
 }
 type OperationContext = {
@@ -771,15 +779,14 @@ function OperationForm({
       if (
         ['smart.schedule', 'smart.unschedule'].includes(action) ||
         action.startsWith('user.') ||
-        action.startsWith('group.') ||
-        action.startsWith('share.')
+        action.startsWith('group.')
       ) {
         await waitForJob(async () => {
           const jobs = await managed<Job[]>('jobs')
           q.setQueryData(['jobs'], jobs)
           return jobs.find((j) => j.id === job.id)
         })
-        if (action.startsWith('user.') || action.startsWith('group.') || action === 'share.account') {
+        if (action.startsWith('user.') || action.startsWith('group.')) {
           await Promise.all(
             ['users', 'account-details', 'account-sessions', 'account-history', 'profile'].map((key) =>
               q.invalidateQueries({ queryKey: [key] }),

@@ -1,4 +1,4 @@
-import { translations } from './helpers/typescript.mjs'
+import { translations, loadTypeScript } from './helpers/typescript.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
@@ -8,7 +8,13 @@ const code = ts.transpileModule(
   readFileSync(new URL('../src/app/active-tasks.ts', import.meta.url), 'utf8'),
   { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
 ).outputText
-vm.runInNewContext(code, { exports, require: () => translations })
+vm.runInNewContext(code, {
+  exports,
+  require: (name) =>
+    name === './background-jobs'
+      ? loadTypeScript(new URL('../src/app/background-jobs.ts', import.meta.url))
+      : translations,
+})
 const array = {
   uuid: 'uuid',
   device: '/dev/md127',
@@ -50,3 +56,10 @@ for (const status of ['queued', 'succeeded', 'failed', 'cancelled'])
 console.log('External RAID activity, pause, completion and long-running job selection passed')
 assert.equal(exports.longJobs([{ ...job, percent: 42.5 }], 12000, {})[0].percent, 42.5)
 assert.equal(exports.longJobs([job], 12000, {})[0].percent, undefined)
+
+for (const action of ['share.save', 'network.configure', 'file.permissions', 'file.git-switch']) {
+  for (const status of ['queued', 'running']) {
+    const [active] = exports.longJobs([{ ...job, action, status }], 5000, {})
+    assert.equal(active.id, 'job:job')
+  }
+}

@@ -1,3 +1,6 @@
+import '../src/app/network'
+import { modules } from '../src/app/module-registry'
+import { followJobs } from '../src/app/background-jobs'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -63,9 +66,14 @@ const iface = {
   sharing: { available: true, ap: true, bands: ['bg', 'a'], channels: { bg: [1, 6, 11], a: [36, 40] } },
   wifi,
 } as never
+const Network = modules(true).find((module) => module.id === 'network')!.component!
+const rollback = params.has('rollback')
 const router = createMemoryRouter(
-  [{ path: '/settings/network/fallback', element: <NetworkAccessSettings /> }],
-  { initialEntries: ['/settings/network/fallback'] },
+  [
+    { path: '/settings/network/fallback', element: <NetworkAccessSettings /> },
+    { path: '/network/*', element: <Network /> },
+  ],
+  { initialEntries: [rollback ? '/network/interfaces' : '/settings/network/fallback'] },
 )
 
 function FixtureApp() {
@@ -154,8 +162,9 @@ function FixtureApp() {
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 })
+followJobs(queryClient)
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
-    <FixtureApp />
+    {rollback ? <RouterProvider router={router} /> : <FixtureApp />}
   </QueryClientProvider>,
 )

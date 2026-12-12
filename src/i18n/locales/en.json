@@ -1574,6 +1574,7 @@
   "server_share_recipient_select": "Select a recipient interface from this sharing group",
   "server_share_recipient_removed": "Sharing recipient removed",
   "wifi.state.on": "Wi-Fi is on",
+  "jobs.switchBranch": "Switch Git branch",
   "jobs.cancel": "Cancel at a safe point",
   "jobs.inspect": "Check state after interruption",
   "jobs.needsReview": "Needs review",
