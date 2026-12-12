@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { NetworkAccessSettings } from '../src/app/network-access'
+import { SharingLayout } from '../src/app/network-sharing'
 import { AccessPointDialog } from '../src/app/network-access-point'
 import { WifiControls, type WifiData, type WifiRadio } from '../src/app/wifi'
 import { Button } from '../src/shared/ui'
@@ -65,7 +66,7 @@ const iface = {
   nmState: 100,
   sharing: { available: true, ap: true, bands: ['bg', 'a'], channels: { bg: [1, 6, 11], a: [36, 40] } },
   wifi,
-} as never
+}
 const Network = modules(true).find((module) => module.id === 'network')!.component!
 const rollback = params.has('rollback')
 const router = createMemoryRouter(
@@ -127,6 +128,16 @@ function FixtureApp() {
           Clear operation error
         </Button>
       </div>
+      {params.has('wizard') && (
+        <SharingLayout
+          interfaces={[iface, { ...iface, name: 'wlan-fixture0', kind: 'wifi' }]}
+          sharing={{ groups: [group], ready: true }}
+          renderCard={(_iface, _group, actions) => actions}
+          busy={busy}
+          error={error}
+          run={run}
+        />
+      )}
       <RouterProvider router={router} />
       <section className="disk-settings-section">
         <h2>Mock Wi-Fi controls</h2>

@@ -1,3 +1,4 @@
+import { PasswordConfirmation } from '../shared/field-feedback'
 import { GoogleConnect, ProviderConnect } from './external-connections'
 import { useEffect, useId, useState } from 'react'
 import { WaitingOverlay } from '../shared/ui'
@@ -100,16 +101,7 @@ export default function Login() {
                   required
                 />
               </label>
-              <label className="field">
-                {tr('repeat_new_password_e32d8bb9')}
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  required
-                />
-              </label>
+              <PasswordConfirmation password={next} value={confirm} change={setConfirm} />
             </>
           )}
           {login.error && <Notice error>{login.error.message}</Notice>}

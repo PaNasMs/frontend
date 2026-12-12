@@ -1,3 +1,4 @@
+import { PasswordConfirmation } from '../shared/field-feedback'
 import { themes, type Theme } from '../home/theme'
 import { NotificationPreferences } from './notification-settings'
 import { LinkedAccounts } from './external-connections'
@@ -296,23 +297,7 @@ export function ProfilePage() {
                     required
                   />
                 </label>
-                <label className="field">
-                  {tr('repeat_new_password_e32d8bb9')}
-                  <input
-                    type="password"
-                    aria-invalid={!!confirm && confirm !== next}
-                    aria-describedby="password-mismatch"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    autoComplete="new-password"
-                    required
-                  />
-                </label>
-                {confirm && confirm !== next && (
-                  <p id="password-mismatch" role="alert" className="error-text">
-                    {tr('passwords_do_not_match_a73dc9b1')}
-                  </p>
-                )}
+                <PasswordConfirmation password={next} value={confirm} change={setConfirm} />
                 <p className="small muted">
                   {tr('this_changes_your_linux_password_you_will_need_to__e2af63b1')}
                 </p>
