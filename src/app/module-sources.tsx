@@ -73,6 +73,7 @@ export function ModuleSources() {
       onOpenChange={(value) => {
         if (!busy) {
           setOpen(value)
+          if (!value) setURL('')
           setReview(null)
           setError('')
         }
