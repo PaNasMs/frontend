@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 export function TooltipLayer() {
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null)
+  const bubble = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!tip || !bubble.current) return
+    const node = bubble.current
+    const half = node.offsetWidth / 2
+    node.style.left = Math.max(12 + half, Math.min(tip.x, innerWidth - 12 - half)) + 'px'
+  }, [tip])
   useEffect(() => {
     let owner: HTMLElement | null = null
     let original: string | null = null
@@ -38,10 +45,7 @@ export function TooltipLayer() {
           )
           setTip({
             text,
-            x: Math.max(
-              Math.min(152, innerWidth / 2),
-              Math.min(rect.left + rect.width / 2, innerWidth - Math.min(152, innerWidth / 2)),
-            ),
+            x: rect.left + rect.width / 2,
             y: Math.min(rect.bottom + 8, innerHeight - 80),
           })
         },
@@ -49,8 +53,11 @@ export function TooltipLayer() {
       )
     }
     const leave = (event: Event) => {
-      const next = (event as MouseEvent).relatedTarget as Node | null
-      if (next && (owner?.contains(next) || (next as Element).closest?.('#interface-tooltip'))) return
+      if (!owner) return
+      const next = (event as MouseEvent).relatedTarget
+      if (next instanceof Node && (owner.contains(next) || bubble.current?.contains(next))) return
+      if (event.type === 'pointerout' && owner.contains(document.activeElement)) return
+      if (event.type === 'focusout' && (owner.matches(':hover') || bubble.current?.matches(':hover'))) return
       hide()
     }
     const escape = (event: KeyboardEvent) => {
@@ -76,6 +83,7 @@ export function TooltipLayer() {
     tip &&
     createPortal(
       <div
+        ref={bubble}
         id="interface-tooltip"
         role="tooltip"
         className="interface-tooltip"

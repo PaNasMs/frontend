@@ -128,7 +128,10 @@ export function NotificationsList() {
 }
 export function NotificationToasts() {
   const location = useLocation()
-  const [paused, setPaused] = useState(false)
+  const stack = useRef<HTMLDivElement>(null)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const paused = hovered || focused
   const data = useQuery({
     queryKey: ['notifications'],
     queryFn: () => request<Alert[]>('notifications'),
@@ -159,19 +162,25 @@ export function NotificationToasts() {
     seen.current = current
   }, [data.data])
   useEffect(() => {
+    // Removing a focused or hovered toast may not dispatch blur or mouseleave.
+    setFocused(!!stack.current?.contains(document.activeElement))
+    setHovered(!!stack.current?.matches(':hover'))
+  }, [toasts])
+  useEffect(() => {
     if (!toasts.length || paused) return
     const timer = setTimeout(() => setToasts((old) => old.slice(0, -1)), 8000)
     return () => clearTimeout(timer)
   }, [toasts, paused])
   return (
     <div
+      ref={stack}
       className="notification-toasts"
       aria-live="polite"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false)
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
       }}
     >
       {toasts.map((a) => (

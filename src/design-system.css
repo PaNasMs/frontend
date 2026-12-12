@@ -555,6 +555,7 @@ td {
 .interface-tooltip {
   position: fixed;
   z-index: 100;
+  width: max-content;
   max-width: min(280px, calc(100vw - 24px));
   transform: translateX(-50%);
   background: var(--ink);
@@ -564,6 +565,11 @@ td {
   font-size: 0.8125rem;
   box-shadow: var(--shadow-pop);
   overflow-wrap: anywhere;
+}
+.interface-tooltip::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0 100%;
 }
 .skip-link {
   position: fixed;
