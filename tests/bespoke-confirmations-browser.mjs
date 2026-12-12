@@ -84,9 +84,12 @@ try {
                   ],
                 },
               })
+            if (view === 'module-sources') return route.fulfill({ json: { sources: [] } })
             if (view === 'module-catalog') return route.fulfill({ json: { available: [], errors: [] } })
             if (view === 'plan') {
               const body = route.request().postDataJSON()
+              if (body.action === 'module.source-add')
+                return route.fulfill({ json: { error: 'Invalid source' } })
               writes.push({ view, ...body })
               return route.fulfill({
                 json: {
@@ -119,6 +122,24 @@ try {
           )
           const t = labels[lang]
           const dialog = page.getByRole('dialog')
+          const sources = page.getByRole('button', { name: t['repos.title'], exact: true })
+          const url = dialog.locator('input[type=url]')
+          const address = 'https://example.test/modules/'
+          await sources.press('Enter')
+          await url.fill(address)
+          await url.press('Enter')
+          await expect(dialog.getByText('Invalid source')).toBeVisible()
+          await expect(url).toHaveValue(address)
+          await url.press('Escape')
+          await page.getByRole('button', { name: t['ui.keepEditing'], exact: true }).press('Enter')
+          await expect(url).toHaveValue(address)
+          await url.press('Escape')
+          await page.getByRole('button', { name: t['ui.discard'], exact: true }).press('Enter')
+          await expect(dialog).toHaveCount(0)
+          await sources.press('Enter')
+          await expect(url).toHaveValue('')
+          await url.press('Escape')
+          await expect(dialog).toHaveCount(0)
           const checkDialogGeometry = async (action) => {
             const actionBox = await action.boundingBox()
             assert.ok(actionBox, 'confirmation action is rendered')
