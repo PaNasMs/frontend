@@ -243,7 +243,16 @@ function Picker({
         <Notice error>{module.unavailable}</Notice>
       )}
       {!blocked && data.isPending && <Notice>{tr('loading_interface_f69ec4bd')}</Notice>}
-      {data.error && <Notice error>{data.error.message}</Notice>}
+      {!blocked && data.error && (
+        <>
+          <Notice error>{data.error.message}</Notice>
+          {module && (
+            <Button type="button" disabled={data.isFetching} onClick={() => void data.refetch()}>
+              {tr('retry_9e506acb')}
+            </Button>
+          )}
+        </>
+      )}
       <div className="folder-picker-columns">
         <nav className="folder-picker-tree" aria-label={tr('picker.locations')}>
           <strong>{tr('picker.locations')}</strong>
