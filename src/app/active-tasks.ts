@@ -1,3 +1,4 @@
+import { affected } from './background-jobs'
 import { tr, locale } from '../i18n/index'
 import type { Storage } from '../api/client'
 import type { Job } from './operations'
@@ -56,7 +57,11 @@ export function longJobs(
   >,
 ): ActiveTask[] {
   return jobs
-    .filter((job) => job.status === 'running' && now - Date.parse(job.created) >= 10000)
+    .filter(
+      (job) =>
+        (job.status === 'running' && now - Date.parse(job.created) >= 10000) ||
+        (['queued', 'running'].includes(job.status) && affected(job.action).length > 0),
+    )
     .map((job) => ({
       id: `job:${job.id}`,
       title: labels[job.action]?.label ?? job.action,

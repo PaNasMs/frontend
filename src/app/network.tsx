@@ -19,7 +19,6 @@ import { registerModule } from './module-registry'
 import { useRouteTab } from './navigation'
 import { newID } from './dashboard'
 import { managed, type Job } from './operations'
-import { waitForJob } from '../shared/job-completion'
 import { Button, Icon, Notice } from '../shared/ui'
 import { request, type Identity } from '../api/client'
 import { tr } from '../i18n'
@@ -97,14 +96,13 @@ type Network = {
 
 async function operation(action: string, params: Record<string, unknown>) {
   const plan = await managed<{ fingerprint: string; confirmation: string }>('plan', { action, params })
-  const result = await managed<{ id: string }>('run', {
+  return managed<{ id: string }>('run', {
     id: newID(),
     action,
     params,
     fingerprint: plan.fingerprint,
     confirmation: plan.confirmation,
   })
-  await waitForJob(async () => (await managed<Job[]>('jobs')).find((j) => j.id === result.id), undefined, 240)
 }
 
 function IPFields({
@@ -324,6 +322,21 @@ function NetworkPage() {
     const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
   }, [pending, data.dataUpdatedAt])
+  const [decision, setDecision] = useState<{ change: string; job: string } | null>(null)
+  const decisions = useQuery({
+    queryKey: ['jobs'],
+    queryFn: () => managed<Job[]>('jobs'),
+    enabled: !!pending,
+    refetchInterval: pending ? 2000 : false,
+  })
+  const deciding =
+    decisions.isPending ||
+    decisions.data?.some(
+      (j) =>
+        ['network.confirm', 'network.rollback'].includes(j.action) &&
+        ['queued', 'running'].includes(j.status),
+    ) ||
+    (decision && decision.change === pending?.id && !decisions.data?.some((j) => j.id === decision.job))
   const previousChange = useRef<Change | null>(null)
   useEffect(() => {
     const previous = previousChange.current
@@ -340,7 +353,9 @@ function NetworkPage() {
     setBusy(true)
     setError('')
     try {
-      await operation(action, params)
+      const job = await operation(action, params)
+      if (pending && (action === 'network.confirm' || action === 'network.rollback'))
+        setDecision({ change: pending.id, job: job.id })
       setEdit(null)
       return true
     } catch (e) {
@@ -408,13 +423,13 @@ function NetworkPage() {
                 pending.user === session.data?.username ? (
                   <div className="actions">
                     <Button
-                      disabled={busy || !seconds || pending.status !== 'pending'}
+                      disabled={busy || !!deciding || !seconds || pending.status !== 'pending'}
                       onClick={() => void run('network.confirm', { id: pending.id })}
                     >
                       {tr('network.keep')}
                     </Button>
                     <Button
-                      disabled={busy || !seconds || pending.status !== 'pending'}
+                      disabled={busy || !!deciding || !seconds || pending.status !== 'pending'}
                       onClick={() => void run('network.rollback', { id: pending.id })}
                     >
                       {tr('network.rollback')}

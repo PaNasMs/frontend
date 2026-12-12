@@ -1574,6 +1574,7 @@
   "server_share_recipient_select": "Выберите получателя в этой схеме раздачи",
   "server_share_recipient_removed": "Адаптер удалён из раздачи",
   "wifi.state.on": "Wi-Fi включён",
+  "jobs.switchBranch": "Переключить ветку Git",
   "jobs.cancel": "Отменить на безопасном этапе",
   "jobs.inspect": "Проверить состояние после прерывания",
   "jobs.needsReview": "Требует проверки",

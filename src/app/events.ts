@@ -1,3 +1,4 @@
+import { followJobs } from './background-jobs'
 import { localizeResponse } from '../i18n/server'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -6,6 +7,7 @@ export function useEvents(enabled: boolean) {
   const [state, setState] = useState<'connecting' | 'online' | 'offline'>('connecting')
   useEffect(() => {
     if (!enabled) return
+    const stopJobs = followJobs(query)
     let stopped = false
     let socket: WebSocket | undefined
     let timer: ReturnType<typeof setTimeout>
@@ -60,6 +62,7 @@ export function useEvents(enabled: boolean) {
     }
     connect()
     return () => {
+      stopJobs()
       stopped = true
       clearTimeout(timer)
       socket?.close()

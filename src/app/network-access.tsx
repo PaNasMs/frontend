@@ -3,10 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Button, DialogContent, Notice, PasswordInput, WaitingSurface } from '../shared/ui'
 import { useDraft } from '../shared/interaction'
-import { managed, type Job } from './operations'
-import { waitForJob } from '../shared/job-completion'
+import { managed } from './operations'
 import { newID } from './dashboard'
-import { notify } from './notifications'
 import { useRouteTab } from './navigation'
 import { locale, tr } from '../i18n'
 
@@ -83,23 +81,16 @@ export function AccessForm({ incoming, unavailable = false }: { incoming: Access
       const action = 'network.access.' + kind
       const params = kind === 'save' ? value : {}
       const plan = await managed<{ fingerprint: string; confirmation: string }>('plan', { action, params })
-      const job = await managed<{ id: string }>('run', {
+      await managed<{ id: string }>('run', {
         id: newID(),
         action,
         params,
         fingerprint: plan.fingerprint,
         confirmation: plan.confirmation,
       })
-      await waitForJob(
-        async () => (await managed<Job[]>('jobs')).find((j) => j.id === job.id),
-        undefined,
-        120,
-      )
       if (kind === 'save') reset(value)
       setConfirm(null)
-      await q.invalidateQueries({ queryKey: ['network-access'] })
-      await q.invalidateQueries({ queryKey: ['network'] })
-      notify(tr('access.saved'))
+      void q.invalidateQueries({ queryKey: ['network-access'] })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
