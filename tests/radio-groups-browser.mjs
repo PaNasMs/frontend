@@ -96,6 +96,13 @@ try {
       await save.press('Enter')
       await expect(section).toContainText('Fixture failure')
       await expect(radios.nth(next)).toBeChecked()
+      await selectWithArrow(next, 'ArrowLeft', index)
+      await expect(save).toBeDisabled()
+      await expect(cancel).toBeEnabled()
+      await cancel.press('Enter')
+      await expect(section).not.toContainText('Fixture failure')
+      assert.deepEqual(writes, [themes[next]])
+      await selectWithArrow(index, 'ArrowDown', next)
       reject = false
       await save.press('Enter')
       await expect(section).not.toContainText('Fixture failure')

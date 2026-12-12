@@ -171,7 +171,7 @@ export function ProfilePage() {
               <div className="actions">
                 <Button
                   type="button"
-                  disabled={!themeDraft.dirty || saveTheme.isPending}
+                  disabled={saveTheme.isPending || (!themeDraft.dirty && !saveTheme.error)}
                   onClick={() => {
                     flushSync(() => themeDraft.reset())
                     saveTheme.reset()
