@@ -279,7 +279,16 @@ async function runBehavior() {
   await expect(accessDialog).toHaveCount(0, { timeout: 2000 })
   assert.equal(job.id, writes[5].body.id)
   assert.equal(job.status, 'running')
+  await page.getByRole('button', { name: 'Refresh managed access', exact: true }).click()
+  await expect(ssid).toHaveValue('Synthetic active draft 123456')
+  const delay = page.getByRole('spinbutton').first()
+  await delay.fill('120')
+  await expect(apply).toBeDisabled()
+  access = { ...access, config: writes[5].body.params }
   job.status = 'succeeded'
+  await expect(apply).toBeEnabled({ timeout: 6000 })
+  await expect(ssid).toHaveValue('Synthetic active draft 123456')
+  await expect(delay).toHaveValue('120')
 
   const networksButton = page.getByRole('button', { name: 'Wi-Fi networks wlan-fixture0', exact: true })
   await networksButton.click()

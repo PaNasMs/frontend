@@ -1,9 +1,9 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Button, DialogContent, Notice, PasswordInput, WaitingSurface } from '../shared/ui'
 import { useDraft } from '../shared/interaction'
-import { managed } from './operations'
+import { managed, type Job } from './operations'
 import { newID } from './dashboard'
 import { useRouteTab } from './navigation'
 import { locale, tr } from '../i18n'
@@ -56,39 +56,64 @@ export function NetworkAccessSettings() {
           {tr('access.stale', { time: new Date(data.dataUpdatedAt).toLocaleString(locale()) })}
         </p>
       )}
-      {data.data && <AccessForm incoming={data.data} unavailable={data.isError} />}
+      {data.data && (
+        <AccessForm incoming={data.data} unavailable={data.isError} refreshing={data.isFetching} />
+      )}
     </>
   )
 }
-export function AccessForm({ incoming, unavailable = false }: { incoming: Access; unavailable?: boolean }) {
+export function AccessForm({
+  incoming,
+  unavailable = false,
+  refreshing = false,
+}: {
+  incoming: Access
+  unavailable?: boolean
+  refreshing?: boolean
+}) {
   const wifiSupported = incoming.devices.some((d) => d.kind === 'wifi')
   const usbSupported =
     incoming.usb.available || ['controller-busy', 'multiple-controllers'].includes(incoming.usb.reason)
   const routes = [...(wifiSupported ? ['fallback'] : []), ...(usbSupported ? ['usb'] : [])]
   useRouteTab('/settings/network', routes.length ? routes : ['fallback'], routes[0] ?? 'fallback')
   const passwordId = useId()
-  const { draft: value, setDraft: setValue, dirty, reset } = useDraft(incoming.config)
+  const [pending, setPending] = useState<{ id: string; config: Config } | null>(null)
+  const jobs = useQuery({
+    queryKey: ['jobs'],
+    queryFn: () => managed<Job[]>('jobs'),
+    enabled: !!pending,
+    refetchInterval: 2000,
+  })
+  const status = jobs.data?.find((job) => job.id === pending?.id)?.status
+  useEffect(() => {
+    // followJobs refreshes access on completion. Keep the submitted baseline until that read succeeds.
+    if (status && status !== 'queued' && status !== 'running' && !refreshing && !unavailable) setPending(null)
+  }, [status, refreshing, unavailable])
+  const { draft: value, setDraft: setValue, dirty, reset } = useDraft(pending?.config ?? incoming.config)
   const [confirm, setConfirm] = useState<'save' | 'stop' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const q = useQueryClient()
   const update = <K extends keyof Config>(key: K, v: Config[K]) => setValue({ ...value, [key]: v })
   async function apply(kind: 'save' | 'stop') {
-    if (unavailable || busy) return
+    if (unavailable || busy || pending) return
     setBusy(true)
     setError('')
     try {
       const action = 'network.access.' + kind
       const params = kind === 'save' ? value : {}
       const plan = await managed<{ fingerprint: string; confirmation: string }>('plan', { action, params })
-      await managed<{ id: string }>('run', {
+      const job = await managed<{ id: string }>('run', {
         id: newID(),
         action,
         params,
         fingerprint: plan.fingerprint,
         confirmation: plan.confirmation,
       })
-      if (kind === 'save') reset(value)
+      if (kind === 'save') {
+        setPending({ id: job.id, config: value })
+        reset(value)
+      }
       setConfirm(null)
       void q.invalidateQueries({ queryKey: ['network-access'] })
     } catch (e) {
@@ -107,7 +132,7 @@ export function AccessForm({ incoming, unavailable = false }: { incoming: Access
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (unavailable || busy) return
+          if (unavailable || busy || pending) return
           if (active) setConfirm('save')
           else void apply('save')
         }}
@@ -208,7 +233,11 @@ export function AccessForm({ incoming, unavailable = false }: { incoming: Access
               </label>
               <p>{tr('access.returnHelp')}</p>
               {active && (
-                <Button type="button" disabled={unavailable || busy} onClick={() => setConfirm('stop')}>
+                <Button
+                  type="button"
+                  disabled={unavailable || busy || !!pending}
+                  onClick={() => setConfirm('stop')}
+                >
                   {tr('access.stop')}
                 </Button>
               )}
@@ -252,7 +281,7 @@ export function AccessForm({ incoming, unavailable = false }: { incoming: Access
           )}
         </div>
         {!confirm && error && <Notice error>{error}</Notice>}
-        <Button className="primary" disabled={!dirty || busy || unavailable} type="submit">
+        <Button className="primary" disabled={!dirty || busy || unavailable || !!pending} type="submit">
           {tr('access.apply')}
         </Button>
       </form>
