@@ -1,3 +1,4 @@
+import { cleanFolder, withinFolder, crumbPath } from './folder-path'
 import type { components } from '../api/schema'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -73,7 +74,7 @@ function FolderBranch({
 }) {
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
-    if (selected === node.path || selected.startsWith(node.path + '/')) setExpanded(true)
+    if (withinFolder(selected, node.path)) setExpanded(true)
   }, [selected, node.path])
   const data = useFolders(policy, node.path, expanded && !node.reason, source)
   const title = root && node.name === 'Home' ? tr('picker.home') : node.name
@@ -159,7 +160,7 @@ function Picker({
     if (controlled) volumes.current?.focus()
   }, [controlled])
   const [current, navigate] = useState(initialPath)
-  const path = module?.path ?? current
+  const path = cleanFolder(module?.path ?? current)
   const setPath = module?.onNavigate ?? navigate
   const [name, setName] = useState(defaultName)
   const mountChoice = policy === 'mount' && newFolder
@@ -167,13 +168,16 @@ function Picker({
   function findRoot(roots: (string | FolderRow)[]) {
     return roots
       .map((row) => (typeof row === 'string' ? { name: row, path: row } : row))
-      .filter((r) => path === r.path || path.startsWith(r.path + '/'))
+      .filter((r) => withinFolder(path, r.path))
       .sort((a, b) => b.path.length - a.path.length)[0]
   }
-  const allowed = findRoot(locations ?? [])
+  const moduleRoots = locations?.map((row) =>
+    typeof row === 'string' ? cleanFolder(row) : { ...row, path: cleanFolder(row.path) },
+  )
+  const allowed = findRoot(moduleRoots ?? [])
   const blocked = !!module && !!path && (!allowed || !!allowed.reason)
   const data = useFolders(policy, path, !module || (!!path && !blocked), module?.source)
-  const roots = (locations ?? data.data?.roots ?? []).map((row) =>
+  const roots = (moduleRoots ?? data.data?.roots ?? []).map((row) =>
     typeof row === 'string' ? { name: row, path: row } : row,
   )
   const rows = path ? (blocked || (module && data.error) ? [] : (data.data?.folders ?? [])) : roots
@@ -188,7 +192,7 @@ function Picker({
     !/[\/\x00-\x1f\x7f]/.test(name) &&
     !['.', '..', 'lost+found'].includes(name)
   const collision = createFolder && rows.some((row) => row.name === name)
-  const destination = path ? path.replace(/\/$/, '') + (createFolder ? '/' + name : '') : ''
+  const destination = path && createFolder ? (path === '/' ? '' : path) + '/' + name : path
   return (
     <div className="folder-picker">
       {mountChoice && (
@@ -209,7 +213,11 @@ function Picker({
           title={tr('ui.up')}
           disabled={!path}
           onClick={() =>
-            setPath((module && !root) || root?.path === path ? '' : path.slice(0, path.lastIndexOf('/')))
+            setPath(
+              (module && !root) || root?.path === path
+                ? ''
+                : path.slice(0, path.lastIndexOf('/')) || (root?.path === '/' ? '/' : ''),
+            )
           }
         >
           <Icon path={mdiArrowUp} />
@@ -221,7 +229,7 @@ function Picker({
           {crumbs.map((crumb, index) => (
             <span key={index}>
               <Icon path={mdiChevronRight} size={14} />
-              <button type="button" onClick={() => setPath(crumbs.slice(0, index + 1).join('/'))}>
+              <button type="button" onClick={() => setPath(crumbPath(crumbs, index))}>
                 {crumb}
               </button>
             </span>
@@ -288,7 +296,11 @@ function Picker({
           {collision && <small className="error-text">{tr('ui.folderExists')}</small>}
         </label>
       )}
-      {approved && module?.children}
+      {module?.children && path && !blocked && data.data?.selectable === true && (
+        <div key={JSON.stringify([module.source.id, path])} hidden={!approved} inert={!approved}>
+          {module.children}
+        </div>
+      )}
       <div className="folder-picker-footer">
         <span>{destination || tr('ui.chooseFolder')}</span>
         <Button
