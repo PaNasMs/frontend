@@ -1,3 +1,4 @@
+import { RadioOption } from '../shared/radio-option'
 import { PasswordConfirmation } from '../shared/field-feedback'
 import { themes, type Theme } from '../home/theme'
 import { NotificationPreferences } from './notification-settings'
@@ -24,7 +25,7 @@ import {
   mdiHistory,
   mdiBellOutline,
 } from '@mdi/js'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request, type Preferences } from '../api/client'
@@ -45,6 +46,7 @@ export function ProfilePage() {
   const saveLanguage = usePreferencesSave()
   const langDraft = useDraft(language(preferences.data?.language))
   const { draft: selectedLanguage, setDraft: setSelectedLanguage } = langDraft
+  const themeGroup = useRef<HTMLDivElement>(null)
   const themeDraft = useDraft<Theme>(preferences.data?.theme ?? 'dark')
   const saveTheme = usePreferencesSave()
 
@@ -139,16 +141,16 @@ export function ProfilePage() {
             {section === 'notifications' && <NotificationPreferences />}
             <section className="surface" hidden={section !== 'appearance'}>
               <h2>{tr('ui.theme')}</h2>
-              <div className="theme-picker" role="radiogroup" aria-label={tr('ui.theme')}>
+              <div ref={themeGroup} className="theme-picker" role="radiogroup" aria-label={tr('ui.theme')}>
                 {themes.map((theme) => (
-                  <button
-                    type="button"
-                    role="radio"
+                  <RadioOption
+                    name="profile-theme"
+                    value={theme}
                     key={theme}
                     className="theme-tile"
-                    data-preview={theme}
-                    aria-checked={themeDraft.draft === theme}
-                    onClick={() => themeDraft.setDraft(theme)}
+                    preview={theme}
+                    checked={themeDraft.draft === theme}
+                    onSelect={() => themeDraft.setDraft(theme)}
                   >
                     <span className="theme-preview" aria-hidden="true">
                       <span />
@@ -163,23 +165,36 @@ export function ProfilePage() {
                         'dark-glass': 'ui.darkGlass',
                       }[theme],
                     )}
-                  </button>
+                  </RadioOption>
                 ))}
               </div>
-              <Button
-                className="primary"
-                disabled={!themeDraft.dirty || saveTheme.isPending}
-                onClick={() =>
-                  saveTheme.mutate((p) => ({ ...p, theme: themeDraft.draft }), {
-                    onSuccess: () => {
-                      themeDraft.reset(themeDraft.draft)
-                      notify(tr('ui.saved'))
-                    },
-                  })
-                }
-              >
-                {tr('save_4864057d')}
-              </Button>
+              <div className="actions">
+                <Button
+                  type="button"
+                  disabled={!themeDraft.dirty || saveTheme.isPending}
+                  onClick={() => {
+                    flushSync(() => themeDraft.reset())
+                    saveTheme.reset()
+                    themeGroup.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
+                  }}
+                >
+                  {tr('cancel_0ec753be')}
+                </Button>
+                <Button
+                  className="primary"
+                  disabled={!themeDraft.dirty || saveTheme.isPending}
+                  onClick={() =>
+                    saveTheme.mutate((p) => ({ ...p, theme: themeDraft.draft }), {
+                      onSuccess: () => {
+                        themeDraft.reset(themeDraft.draft)
+                        notify(tr('ui.saved'))
+                      },
+                    })
+                  }
+                >
+                  {tr('save_4864057d')}
+                </Button>
+              </div>
               {saveTheme.error && <Notice error>{saveTheme.error.message}</Notice>}
               <h2>{tr('wallpaper_b59390bb')}</h2>
               <p className="muted">{tr('ui.themeBackground')}</p>

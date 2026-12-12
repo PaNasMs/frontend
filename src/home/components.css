@@ -1124,6 +1124,20 @@ tbody tr:hover {
   padding: var(--space-4) 0 0;
 }
 
+.radio-option {
+  position: relative;
+  cursor: pointer;
+}
+.radio-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .radio-option:has(input:checked) {
+    text-decoration: underline;
+  }
+}
+
 /* ---------- Segmented control: two to four short values of one setting ---------- */
 .segmented {
   display: inline-flex;
@@ -1132,7 +1146,10 @@ tbody tr:hover {
   border-radius: var(--radius-pill);
   background: var(--inset);
 }
-.segmented > button {
+.segmented > button,
+.segmented > .radio-option {
+  display: inline-flex;
+  align-items: center;
   min-height: 40px;
   padding: 0 16px;
   border: 0;
@@ -1142,7 +1159,8 @@ tbody tr:hover {
   font-weight: 600;
   white-space: nowrap;
 }
-.segmented > button[aria-checked='true'] {
+.segmented > button[aria-checked='true'],
+.segmented > .radio-option:has(input:checked) {
   background: var(--panel-solid);
   color: var(--ink);
   font-weight: 700;
@@ -1483,7 +1501,7 @@ tbody tr:hover {
   font-weight: 700;
   text-align: left;
 }
-.theme-tile[aria-checked='true'] {
+.theme-tile:has(input:checked) {
   border-color: var(--second);
   background: var(--selection);
 }
