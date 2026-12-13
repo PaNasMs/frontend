@@ -134,6 +134,7 @@ export type DialogContentProps = ComponentPropsWithoutRef<typeof Dialog.Content>
     footer?: ReactNode
     variant?: 'compact' | 'form' | 'details'
     intent?: 'edit' | 'inspect' | 'confirm'
+    fallbackFocus?: () => HTMLElement | null
     dirty?: boolean
   }
 
@@ -147,6 +148,7 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
     footer: explicitFooter,
     variant = 'form',
     intent = 'edit',
+    fallbackFocus,
     dirty: suppliedDirty,
     onEscapeKeyDown,
     onPointerDownOutside,
@@ -287,16 +289,20 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event)
           if (event.defaultPrevented) return
-          const target = opener.current
-          if (
-            target?.isConnected &&
-            target !== document.body &&
-            target.getClientRects().length &&
-            !target.closest('[inert]')
-          ) {
-            event.preventDefault()
-            target.focus({ preventScroll: true })
+          const restore = (target: HTMLElement | null | undefined) => {
+            if (
+              !target?.isConnected ||
+              target === document.body ||
+              !target.getClientRects().length ||
+              target.closest('[inert], [hidden]') ||
+              target.matches(':disabled, [aria-disabled=true]') ||
+              getComputedStyle(target).visibility !== 'visible'
+            )
+              return false
+            target.focus()
+            return document.activeElement === target
           }
+          if (restore(opener.current) || restore(fallbackFocus?.())) event.preventDefault()
         }}
         onChangeCapture={(event) => {
           onChangeCapture?.(event)

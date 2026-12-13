@@ -1,6 +1,6 @@
 import { ListState } from '../shared/list-state'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { mdiSendOutline, mdiDeleteOutline, mdiRefresh, mdiLinkVariant, mdiLinkVariantOff } from '@mdi/js'
 import { request } from '../api/client'
 import { Button, DraftConflict, Icon, Notice, WaitingSurface } from '../shared/ui'
@@ -251,6 +251,8 @@ export function NotificationPreferences() {
   )
   const unavailable = !data.data || data.isError
   const [pushError, setPushError] = useState('')
+  const deviceList = useRef<HTMLElement>(null)
+  const deviceIndex = useRef(0)
   const [selectedDevice, setSelectedDevice] = useState<{ id: string; label: string } | null>(null)
   const refresh = () => q.invalidateQueries({ queryKey: ['notification-profile'] })
   const save = useMutation({
@@ -280,7 +282,11 @@ export function NotificationPreferences() {
   })
   const remove = useMutation({
     mutationFn: (id: string) => request('notification-push', 'DELETE', { id }),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      q.setQueryData<Profile>(
+        ['notification-profile'],
+        (old) => old && { ...old, devices: old.devices.filter((device) => device !== id) },
+      )
       setSelectedDevice(null)
       void refresh()
       notify(tr('delivery.removed'))
@@ -316,6 +322,16 @@ export function NotificationPreferences() {
     <WaitingSurface busy={save.isPending || push.isPending || remove.isPending} className="general-settings">
       <section className="surface">
         <ConfirmDialog
+          fallbackFocus={() => {
+            const list = deviceList.current
+            if (!list) return null
+            const buttons = list.querySelectorAll<HTMLButtonElement>('.delivery-device button:enabled')
+            return (
+              buttons[Math.min(deviceIndex.current, buttons.length - 1)] ??
+              list.querySelector<HTMLElement>('button:enabled') ??
+              list.querySelector('h3')
+            )
+          }}
           open={!!selectedDevice}
           title={tr('delivery.removeDevice')}
           accept={`${tr('delivery.removeDevice')} · ${selectedDevice?.label ?? ''}`}
@@ -421,8 +437,8 @@ export function NotificationPreferences() {
       <section className="surface">
         <TelegramConnection />
       </section>
-      <section className="surface">
-        <h3>{tr('delivery.push')}</h3>
+      <section className="surface delivery-device-list" ref={deviceList}>
+        <h3 tabIndex={-1}>{tr('delivery.push')}</h3>
         <p className="muted small">{tr('delivery.deviceHelp')}</p>
         {!supported && <Notice>{tr('delivery.https')}</Notice>}
         {pushError && <Notice error>{pushError}</Notice>}
@@ -442,6 +458,7 @@ export function NotificationPreferences() {
                 title={`${tr('delivery.removeDevice')} · ${label}`}
                 onClick={() => {
                   remove.reset()
+                  deviceIndex.current = i
                   setSelectedDevice({ id, label })
                 }}
               >

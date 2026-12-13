@@ -4,7 +4,7 @@ import { WaitingSurface } from '../shared/ui'
 import { DialogContent } from '../shared/ui'
 import { useQueryValue } from './navigation'
 import { tr } from '../i18n/index'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -54,6 +54,16 @@ export function ModuleManager() {
     staleTime: 300000,
     retry: false,
   })
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (location.hash !== '#module-inventory') return
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body || document.activeElement?.id === 'main-content')
+        heading.current?.focus()
+      history.replaceState(history.state, '', location.pathname + location.search)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const file = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<{
     action: string
@@ -132,9 +142,13 @@ export function ModuleManager() {
         undefined,
         3600,
       )
-      if (operation.action === 'module.remove' && moduleId === operation.params.target)
-        location.assign('/modules')
-      else location.reload()
+      if (operation.action === 'module.remove') {
+        if (moduleId === operation.params.target) location.assign('/modules#module-inventory')
+        else {
+          history.replaceState(history.state, '', '#module-inventory')
+          location.reload()
+        }
+      } else location.reload()
     } catch (e) {
       if (
         operation.action === catalogInstall &&
@@ -253,7 +267,9 @@ export function ModuleManager() {
             </span>
           )}
           <div>
-            <h1>{moduleId ? (selected?.title ?? tr('module_de8243b9')) : tr('modules_09017097')}</h1>
+            <h1 ref={heading} tabIndex={-1}>
+              {moduleId ? (selected?.title ?? tr('module_de8243b9')) : tr('modules_09017097')}
+            </h1>
             <p className="muted">
               {selected
                 ? `${installedIds.has(selected.id) ? (selected.enabled ? tr('enabled_12b6f103') : tr('disabled_c9467860')) : tr('modules.catalogAvailable')} · ${selected.version}`
@@ -480,6 +496,7 @@ export function ModuleManager() {
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay" />
           <DialogContent
+            fallbackFocus={() => heading.current}
             busy={busy}
             message={stage || undefined}
             className="settings-dialog operation-dialog"

@@ -58,6 +58,7 @@ export function ProfilePage() {
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const [key, setKey] = useState('')
+  const keyPasswordField = useRef<HTMLInputElement>(null)
   const [keyPassword, setKeyPassword] = useState('')
   useUnsavedForm(!!next || !!key, () => {
     setCurrent('')
@@ -87,6 +88,7 @@ export function ProfilePage() {
   return (
     <WaitingSurface busy={update.isPending || saveLanguage.isPending || saveTheme.isPending}>
       <ConfirmDialog
+        fallbackFocus={() => keyPasswordField.current}
         open={!!deleteKey}
         title={tr('accounts.deleteSSHKey')}
         accept={`${tr('delete_86ea33ae')} · ${deleteKey?.comment || deleteKey?.type || ''}`}
@@ -353,6 +355,7 @@ export function ProfilePage() {
                 <input
                   type="password"
                   autoComplete="current-password"
+                  ref={keyPasswordField}
                   value={keyPassword}
                   onChange={(e) => setKeyPassword(e.target.value)}
                 />

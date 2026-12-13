@@ -274,6 +274,36 @@ async function assertRuntime(page, fontResponses, errors, httpFailures, expected
 }
 
 try {
+  for (const lang of languages)
+    for (const { theme, surface } of themes) {
+      const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
+      await openProfile(page, '/profile/security', lang, theme, surface, 320)
+      const password = page.locator('.profile-keys input[type=password]')
+      await password.fill('fixture-password')
+      await keyTrigger(page, keyTwo.comment)
+      const hidden = page.locator('.key-card').filter({ hasText: keyTwo.comment }).locator('button')
+      await hidden.evaluate((el) => (el.style.visibility = 'hidden'))
+      await page.keyboard.press('Escape')
+      await expect(password).toBeFocused()
+      await hidden.evaluate((el) => (el.style.visibility = ''))
+      for (const [index, name] of [keyTwo.comment, keyOne.comment].entries()) {
+        await password.fill('fixture-password')
+        await keyTrigger(page, name)
+        await page.locator('[role=dialog] .modal-footer button.danger').click()
+        await expect(page.locator('.profile-keys .key-card')).toHaveCount(1 - index)
+        await expect(password).toBeFocused()
+      }
+      await navigate(page, '/profile/notifications')
+      for (const [index, id] of [deviceTwo, deviceOne].entries()) {
+        await deviceTrigger(page, id)
+        await page.locator('[role=dialog] .modal-footer button.danger').click()
+        await expect(page.locator('.delivery-device')).toHaveCount(1 - index)
+        if (!index) await expect(page.locator('.delivery-device button')).toBeFocused()
+        else await expect(page.locator('.delivery-device-list :focus')).toHaveCount(1)
+      }
+      await page.close()
+    }
+
   // Each locale, theme, surface and viewport exercises every access confirmation without submitting it.
   for (const lang of languages) {
     for (const { theme, surface } of themes) {
