@@ -2977,5 +2977,6 @@
   "events.moduleFailed": "Module service failed ({{name}})",
   "events.raidFailed": "Degraded RAID array ({{name}})",
   "events.aptFailed": "OS package check failed",
-  "events.resolved": "Resolved · {{message}}"
+  "events.resolved": "Resolved · {{message}}",
+  "delivery.sharedBrowser": "This browser subscription is unavailable for this account. Use a separate browser profile."
 }

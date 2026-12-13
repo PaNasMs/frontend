@@ -2977,5 +2977,6 @@
   "events.moduleFailed": "Збій служби модуля ({{name}})",
   "events.raidFailed": "Деградація RAID-масиву ({{name}})",
   "events.aptFailed": "Помилка перевірки пакетів ОС",
-  "events.resolved": "Усунено · {{message}}"
+  "events.resolved": "Усунено · {{message}}",
+  "delivery.sharedBrowser": "Ця підписка недоступна для цього облікового запису. Скористайтеся окремим профілем браузера."
 }
