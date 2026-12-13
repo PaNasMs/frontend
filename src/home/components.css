@@ -1945,6 +1945,38 @@ tbody tr:hover {
   }
 }
 
+@media (max-width: 639px) {
+  :is(.phone-actions, .user-details, .user-group-card) .button.icon-only[aria-label] {
+    width: auto;
+    min-width: 44px;
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
+    gap: var(--space-2);
+    padding: 6px 12px;
+  }
+  :is(.phone-actions, .user-details, .user-group-card) .button.icon-only[aria-label]::after {
+    content: attr(aria-label);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .phone-actions .button.icon-only[aria-label][data-phone-label]::after {
+    content: attr(data-phone-label);
+  }
+  :is(.account-detail-panel, .user-group-card) :is(.user-section-heading, .user-key-row, .actions),
+  .phone-actions.actions {
+    flex-wrap: wrap;
+  }
+  .user-details .user-key-row > div {
+    flex-basis: 100%;
+  }
+  .profile-settings .wallpaper-settings {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
 /* On a phone the actions of a card carry their words. */
 @media (max-width: 639px) {
   :is(

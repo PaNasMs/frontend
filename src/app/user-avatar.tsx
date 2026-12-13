@@ -45,7 +45,7 @@ export function AvatarSettings() {
             e.target.value = ''
           }}
         />
-        <div className="actions">
+        <div className="actions phone-actions">
           <Button
             title={tr('accounts.uploadAvatar')}
             aria-label={tr('accounts.uploadAvatar')}
