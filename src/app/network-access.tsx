@@ -89,7 +89,7 @@ export function AccessForm({
       target.current?.scrollIntoView({ block: 'center' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [pathname, supported])
+  }, [pathname])
   const heading = (part: string) => (
     <h2 tabIndex={-1} ref={part === subsection ? target : undefined}>
       {tr('access.' + part)}

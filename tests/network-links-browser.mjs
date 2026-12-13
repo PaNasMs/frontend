@@ -95,6 +95,18 @@ async function check(language, theme, text) {
   hardware = 'wifi'
   await page.reload()
   await checkTarget('usb', 'usbState.unsupported')
+  if (language === 'en' && theme === 'light') {
+    const ssid = page.getByLabel(text['access.ssid'], { exact: true })
+    await ssid.fill('Edited Wi-Fi')
+    hardware = 'both'
+    await expect(page.getByText(text['access.usbHelp'])).toBeVisible({ timeout: 16000 })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    await expect(ssid).toBeFocused()
+    await expect(ssid).toHaveValue('Edited Wi-Fi')
+    hardware = 'wifi'
+  }
   await page.goto(link('fallback'))
   await checkTarget('fallback')
   hardware = 'usb'
