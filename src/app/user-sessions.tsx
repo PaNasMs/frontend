@@ -1,3 +1,4 @@
+import { ListState } from '../shared/list-state'
 import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -60,7 +61,8 @@ export function UserSessions({ user }: { user: string }) {
           <Icon path={mdiRefresh} />
         </Button>
       </div>
-      {(panel.error || ssh.error) && <Notice error>{(panel.error || ssh.error)?.message}</Notice>}
+      <ListState query={panel} source={tr('lists.panel')} />
+      <ListState query={ssh} source={tr('lists.ssh')} />
       <div className="user-session-list">
         {[...(panel.data ?? []), ...(ssh.data ?? [])].map((s) => (
           <article className="surface" key={s.kind + s.id}>
@@ -113,7 +115,7 @@ export function UserSessions({ user }: { user: string }) {
           </article>
         ))}
       </div>
-      {!panel.isPending && !ssh.isPending && !panel.data?.length && !ssh.data?.length && (
+      {panel.isSuccess && ssh.isSuccess && !panel.data?.length && !ssh.data?.length && (
         <p className="muted">{tr('accounts.noSessions')}</p>
       )}
       <Dialog.Root

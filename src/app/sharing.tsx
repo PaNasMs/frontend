@@ -1,3 +1,4 @@
+import { ListState } from '../shared/list-state'
 import { FolderField } from '../shared/folder-picker'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -131,7 +132,11 @@ export function SharingPage() {
           ]}
         />
         <Tabs.Content value={tab}>
-          {data.error && <Notice error>{data.error.message}</Notice>}
+          <ListState
+            query={data}
+            source={tr(tab === 'connections' ? 'lists.smb' : 'shares.folders')}
+            problem={tab === 'connections' ? data.data?.sessions.error : undefined}
+          />
           {(data.data?.drift || data.data?.recovery) && (
             <Notice error>
               {tr('shares.drift')}
@@ -239,7 +244,6 @@ export function SharingPage() {
           )}
           {tab === 'connections' && (
             <>
-              {data.data?.sessions.error && <Notice error>{data.data.sessions.error}</Notice>}
               <div className="sharing-grid">
                 {Object.entries(data.data?.sessions.sessions ?? {}).map(([id, s]) => (
                   <article className="surface sharing-card" key={id}>
@@ -259,9 +263,15 @@ export function SharingPage() {
                   </article>
                 ))}
               </div>
-              {!Object.keys(data.data?.sessions.sessions ?? {}).length && (
-                <Notice>{tr('shares.noConnections')}</Notice>
-              )}
+              {data.isSuccess &&
+                !data.data.sessions.error &&
+                !Object.keys(data.data.sessions.sessions ?? {}).length && (
+                  <Notice>
+                    {tr(
+                      data.data.services.smbd === 'active' ? 'shares.noConnections' : 'widget.smbUnavailable',
+                    )}
+                  </Notice>
+                )}
             </>
           )}
         </Tabs.Content>

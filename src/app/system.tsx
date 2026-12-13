@@ -1,3 +1,4 @@
+import { ListState, NoMatches } from '../shared/list-state'
 import { NotificationSettings } from './notification-settings'
 import { ExternalSettings } from './external-connections'
 import { useRouteTab, useQueryValue } from './navigation'
@@ -61,6 +62,11 @@ export function SystemPage() {
     enabled: tab === 'services' || tab === 'journal',
     refetchInterval: 10000,
   })
+  const visibleServices = services.data?.services.filter(
+    (s) =>
+      (!state || s.active === state) &&
+      `${s.unit} ${s.description}`.toLowerCase().includes(filter.toLowerCase()),
+  )
   const journal = useQuery({
     queryKey: ['journal', unit, since, priority, boot],
     queryFn: () =>
@@ -135,26 +141,34 @@ export function SystemPage() {
               ))}
             </select>
           </div>
-          {services.isPending && <Notice>{tr('loading_interface_f69ec4bd')}</Notice>}
-          {services.error && <Notice error>{services.error.message}</Notice>}
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{tr('service_62ef4613')}</th>
-                  <th>{tr('state_81e4bb36')}</th>
-                  <th>{tr('startup_fcd8fe4f')}</th>
-                  <th>{tr('actions_9978ac34')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {services.data?.services
-                  .filter(
-                    (s) =>
-                      (!state || s.active === state) &&
-                      `${s.unit} ${s.description}`.toLowerCase().includes(filter.toLowerCase()),
-                  )
-                  .map((s) => (
+          <ListState query={services} source={tr('services_578702de')} />
+          {services.isSuccess &&
+            visibleServices?.length === 0 &&
+            (services.data.services.length ? (
+              <NoMatches
+                reset={() => {
+                  const params = new URLSearchParams(location.search)
+                  params.delete('filter')
+                  params.delete('state')
+                  void navigate({ search: params.toString() })
+                }}
+              />
+            ) : (
+              <Notice>{tr('lists.noServices')}</Notice>
+            ))}
+          {!!visibleServices?.length && (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{tr('service_62ef4613')}</th>
+                    <th>{tr('state_81e4bb36')}</th>
+                    <th>{tr('startup_fcd8fe4f')}</th>
+                    <th>{tr('actions_9978ac34')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleServices?.map((s) => (
                     <tr key={s.unit}>
                       <td>
                         {s.unit}
@@ -193,9 +207,10 @@ export function SystemPage() {
                       </td>
                     </tr>
                   ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          )}
         </Tabs.Content>
         <Tabs.Content value="journal">
           <div className="filter-bar journal-filters">
