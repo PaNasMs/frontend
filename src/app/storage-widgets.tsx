@@ -130,7 +130,11 @@ export function SystemDiskWidget() {
         />
       </div>
       <WidgetFoot>
-        {m ? tr('of_ad242546', { v0: bytes(used), v1: bytes(m.systemTotal) }) : tr('loading_b6819e91')}
+        {m
+          ? tr('of_ad242546', { v0: bytes(used), v1: bytes(m.systemTotal) })
+          : metrics.isError
+            ? tr('data_unavailable_9d99b9e6')
+            : tr('loading_b6819e91')}
       </WidgetFoot>
     </>
   )

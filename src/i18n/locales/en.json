@@ -351,6 +351,7 @@
   "storageRead.metrics": "Disk I/O rates",
   "storageRead.actions": "Storage action availability",
   "storageRead.preferences": "SMART display preferences",
+  "metrics.lastObservation": "Metrics may be out of date. Last measurement at {{time}}.",
   "storageRead.stale": "Displayed data is out of date. Last successful refresh: {{time}}.",
   "storageRead.unavailable": "No successful reading is available.",
   "storageRead.actionsUnavailable": "Available actions could not be checked. Retry before making changes.",

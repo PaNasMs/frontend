@@ -48,7 +48,7 @@ import './app/sharing'
 import './app/system'
 import './app/network'
 import { Settings } from './app/settings'
-import { useEvents } from './app/events'
+import { EventsOffline, useEvents } from './app/events'
 import './style.css'
 import './design-system.css'
 import './home/components.css'
@@ -297,7 +297,9 @@ function Shell() {
         ) : (
           <DirtyFormsProvider>
             <PersistentModules key={session.data?.username} administrator={session.data?.role === 'admin'} />
-            <Outlet />
+            <EventsOffline.Provider value={status === 'offline'}>
+              <Outlet />
+            </EventsOffline.Provider>
           </DirtyFormsProvider>
         )}
       </main>

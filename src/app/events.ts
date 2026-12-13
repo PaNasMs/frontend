@@ -1,7 +1,8 @@
 import { followJobs } from './background-jobs'
 import { localizeResponse } from '../i18n/server'
-import { useEffect, useState } from 'react'
+import { createContext, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+export const EventsOffline = createContext(false)
 export function useEvents(enabled: boolean) {
   const query = useQueryClient()
   const [state, setState] = useState<'connecting' | 'online' | 'offline'>('connecting')
@@ -12,13 +13,13 @@ export function useEvents(enabled: boolean) {
     let socket: WebSocket | undefined
     let timer: ReturnType<typeof setTimeout>
     let delay = 1000
-    let connected = false
+    setState('connecting')
     const connect = () => {
       socket = new WebSocket(
         `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/v1/events`,
       )
       socket.onopen = () => {
-        connected = true
+        if (stopped) return
         setState('online')
         delay = 1000
         void query.invalidateQueries()
@@ -49,7 +50,7 @@ export function useEvents(enabled: boolean) {
       }
       socket.onclose = (e) => {
         if (stopped) return
-        setState(connected ? 'offline' : 'connecting')
+        setState('offline')
         if (e.code === 1008) {
           query.clear()
           location.assign('/')

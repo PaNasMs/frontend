@@ -351,6 +351,7 @@
   "storageRead.metrics": "Скорость чтения и записи дисков",
   "storageRead.actions": "Доступность действий с хранилищем",
   "storageRead.preferences": "Настройки отображения SMART",
+  "metrics.lastObservation": "Данные могли устареть. Последнее измерение — {{time}}.",
   "storageRead.stale": "Показаны устаревшие данные. Последнее успешное обновление: {{time}}.",
   "storageRead.unavailable": "Данные ещё не удалось получить.",
   "storageRead.actionsUnavailable": "Не удалось проверить доступные действия. Повторите проверку перед изменениями.",
