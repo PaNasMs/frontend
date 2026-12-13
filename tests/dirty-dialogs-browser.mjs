@@ -173,13 +173,13 @@ async function behaviorTests(strings) {
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await page.getByRole('button', { name: 'Open dialog', exact: true }).click()
-  await page.mouse.click(4, 4)
+  await page.locator('.dialog-overlay').click({ position: { x: 4, y: 4 } })
   await expect(dialog).toHaveCount(0)
 
   // Dirty backdrop interaction is ignored: it does not close or silently discard.
   await page.getByRole('button', { name: 'Open dialog', exact: true }).click()
   await value.fill('retained after outside pointer')
-  await page.mouse.click(4, 4)
+  await page.locator('.dialog-overlay').click({ position: { x: 4, y: 4 } })
   await expect(dialog).toBeVisible()
   await expect(value).toHaveValue('retained after outside pointer')
   await expect(page.getByRole('heading', { name: strings['ui.discardTitle'], exact: true })).toHaveCount(0)

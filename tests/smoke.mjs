@@ -1,9 +1,9 @@
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const directory = process.env.PANASMS_SMOKE_DIR
 if (!directory) throw new Error('PANASMS_SMOKE_DIR is required; launch Go TestBrowserHarness first')
-const { url, token } = JSON.parse(await readFile(`${directory}/connection.json`, 'utf8'))
+const { url, token, user } = JSON.parse(await readFile(`${directory}/connection.json`, 'utf8'))
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome',
   headless: true,
@@ -15,58 +15,70 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url)
-  await page.getByRole('heading', { name: 'Добро пожаловать' }).waitFor()
+  await page.locator('form.login-form .login-submit').waitFor()
   await page.screenshot({ path: `${directory}/login.png`, fullPage: true })
-  await context.addCookies([{ name: 'panasms_session', value: token, url, httpOnly: true, sameSite: 'Strict' }])
-  await page.reload()
+  await context.addCookies([
+    { name: 'panasms_session', value: token, url, httpOnly: true, sameSite: 'Strict' },
+  ])
+  const [events] = await Promise.all([
+    page.waitForEvent('websocket', (socket) => socket.url().endsWith('/api/v1/events')),
+    page.reload(),
+  ])
   const initialPreferences = await page.evaluate(async () =>
     fetch('/api/v1/preferences').then((r) => r.json()),
   )
-  await page.getByRole('heading', { name: 'Рабочий стол' }).waitFor()
-  await page.getByText('На связи', { exact: true }).waitFor()
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const desktop = page.getByRole('heading', { name: 'Desktop', exact: true })
+  await expect(desktop).toBeVisible()
+  await events.waitForEvent('framereceived', { timeout: 15000 })
+  assert.equal(events.isClosed(), false)
   await page.screenshot({ path: `${directory}/desktop.png`, fullPage: true })
-  await page.getByRole('button', { name: 'Настроить', exact: true }).click()
-  await page.getByRole('button', { name: 'Переместить Процессор вправо' }).click()
-  await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  await page.getByRole('button', { name: 'Настроить', exact: true }).waitFor()
+  await button('Customize desktop').click()
+  await button('Move Processor').click()
+  const cell = page.locator('.empty-cell').last()
+  const y = await cell.evaluate((el) => Number(el.style.gridRowStart) - 2)
+  await button(`Cell 1, ${y + 1}`).click()
+  await button('Save layouts').click()
+  await expect(button('Customize desktop')).toBeVisible()
   const prefs = await page.evaluate(async () => fetch('/api/v1/preferences').then((r) => r.json()))
-  assert.equal(prefs.layouts.wide[0], 'memory')
-  await page
-    .getByRole('navigation', { name: 'Модули' })
-    .getByRole('link', { name: 'Пользователи', exact: true })
-    .click()
-  await page.getByRole('heading', { name: 'Пользователи и группы' }).waitFor()
-  await page.locator('td strong').getByText('pasha', { exact: true }).waitFor()
-  await page.getByRole('checkbox').check()
-  await page.locator('td strong').getByText('root', { exact: true }).waitFor()
-  await page.getByRole('tab', { name: 'Группы', exact: true }).click()
-  await page.getByRole('cell', { name: 'sudo', exact: true }).waitFor()
-  await page
-    .getByRole('navigation', { name: 'Модули' })
-    .getByRole('link', { name: 'Диски и хранилище' })
-    .click()
-  await page.getByRole('heading', { name: 'Хранилище', exact: true }).waitFor()
-  await page.getByRole('tab', { name: 'Разделы и монтирования' }).click()
-  await page.locator('.storage-volumes').waitFor()
-  await page
-    .getByRole('navigation', { name: 'Модули' })
-    .getByRole('link', { name: 'Настройки', exact: true })
-    .click()
-  await page.getByLabel('Тема', { exact: true }).selectOption('light')
-  await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
-  await page.getByText('Настройки сохранены', { exact: true }).waitFor()
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
-  await page
-    .getByRole('navigation', { name: 'Модули' })
-    .getByRole('link', { name: 'Рабочий стол', exact: true })
-    .click()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(url)
-  await page.getByRole('heading', { name: 'Рабочий стол' }).waitFor()
-  assert.ok(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    'horizontal overflow on mobile',
+  const processor = prefs.desktopLayouts.wide.find((tile) => tile.kind === 'cpu')
+  assert.deepEqual([processor.x, processor.y], [0, y])
+  const pinned = page.getByRole('navigation', { name: 'Pinned sections' })
+  await pinned.getByRole('link', { name: 'Users', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Users and groups' })).toBeVisible()
+  await expect(page.locator('.user-card').getByText(user, { exact: true }).first()).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Show system accounts and groups' }).click()
+  await expect(page.getByText('root', { exact: true }).first()).toBeVisible()
+  await page.getByRole('tab', { name: 'Groups', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'sudo', exact: true })).toBeVisible()
+  await pinned.getByRole('link', { name: 'Disks and storage' }).click()
+  await page.getByRole('tab', { name: 'Partitions and mounts' }).click()
+  await expect(
+    page.getByRole('tabpanel').getByRole('img', { name: 'Mounted', exact: true }).first(),
+  ).toBeVisible()
+  await page.goto(url + '/profile/appearance')
+  await expect(page.locator('input[name=profile-theme]:checked')).toHaveValue(initialPreferences.theme)
+  const theme = initialPreferences.theme === 'light' ? 'Dark' : 'Light'
+  const option = page.getByRole('radio', { name: theme, exact: true })
+  await option.press('Space')
+  const saved = page.waitForResponse(
+    (response) => response.url().endsWith('/api/v1/preferences') && response.request().method() === 'PUT',
   )
+  await button('Save').click()
+  assert.ok((await saved).ok())
+  await expect(button('Save')).toBeDisabled()
+  await page.reload()
+  await expect(option).toBeChecked()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase())
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(url)
+    await expect(desktop).toBeVisible()
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'horizontal overflow on mobile',
+    )
+  }
   await page.screenshot({ path: `${directory}/mobile.png`, fullPage: true })
   await page.evaluate(async (prefs) => {
     const r = await fetch('/api/v1/preferences', {
@@ -76,9 +88,9 @@ try {
     })
     if (!r.ok) throw new Error('restore preferences failed')
   }, initialPreferences)
-  await page.getByLabel('Меню пользователя').click()
-  await page.getByRole('button', { name: 'Выйти', exact: true }).click()
-  await page.getByRole('heading', { name: 'Добро пожаловать' }).waitFor()
+  await page.locator('.user-avatar:visible').click()
+  await button('Sign out').click()
+  await page.locator('form.login-form .login-submit').waitFor()
   assert.equal((await context.request.get(`${url}/api/v1/users`)).status(), 401)
   assert.deepEqual(errors, [])
   console.log(
