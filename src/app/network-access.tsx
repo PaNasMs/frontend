@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Button, DialogContent, Notice, PasswordInput, WaitingSurface } from '../shared/ui'
@@ -74,8 +75,26 @@ export function AccessForm({
   const wifiSupported = incoming.devices.some((d) => d.kind === 'wifi')
   const usbSupported =
     incoming.usb.available || ['controller-busy', 'multiple-controllers'].includes(incoming.usb.reason)
-  const routes = [...(wifiSupported ? ['fallback'] : []), ...(usbSupported ? ['usb'] : [])]
-  useRouteTab('/settings/network', routes.length ? routes : ['fallback'], routes[0] ?? 'fallback')
+  const { pathname } = useLocation()
+  const [subsection] = useRouteTab(
+    '/settings/network',
+    ['fallback', 'usb'],
+    wifiSupported || !usbSupported ? 'fallback' : 'usb',
+  )
+  const target = useRef<HTMLHeadingElement>(null)
+  const supported = subsection === 'usb' ? usbSupported : wifiSupported
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      target.current?.focus({ preventScroll: true })
+      target.current?.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, supported])
+  const heading = (part: string) => (
+    <h2 tabIndex={-1} ref={part === subsection ? target : undefined}>
+      {tr('access.' + part)}
+    </h2>
+  )
   const passwordId = useId()
   const [pending, setPending] = useState<{ id: string; config: Config } | null>(null)
   const jobs = useQuery({
@@ -126,7 +145,23 @@ export function AccessForm({
   const active = ['access-point', 'restored'].includes(incoming.state.phase)
   const adapters = incoming.devices.filter((d) => d.ap && !d.reserved)
   const selected = adapters.find((d) => d.mac === value.adapter)
-  if (!wifiSupported && !usbSupported) return <Notice>{tr('access.noFeatures')}</Notice>
+  const missing = !supported && (
+    <section className="disk-settings-section">
+      {heading(subsection)}
+      <Notice>
+        {tr(
+          !wifiSupported && !usbSupported
+            ? 'access.noFeatures'
+            : subsection === 'fallback'
+              ? 'access.noAdapter'
+              : incoming.usb.reason === 'driver-unavailable'
+                ? 'access.usbState.driver-unavailable'
+                : 'access.usbState.unsupported',
+        )}
+      </Notice>
+    </section>
+  )
+  if (!wifiSupported && !usbSupported) return missing
   return (
     <WaitingSurface busy={busy && !confirm}>
       <form
@@ -138,9 +173,10 @@ export function AccessForm({
         }}
       >
         <div className="settings-stack">
+          {missing}
           {wifiSupported && (
             <section className="disk-settings-section">
-              <h2>{tr('access.fallback')}</h2>
+              {heading('fallback')}
               <p>{tr('access.help')}</p>
               <p role="status">
                 {tr('access.state.' + (incoming.state.phase || 'waiting'))}
@@ -246,7 +282,7 @@ export function AccessForm({
 
           {usbSupported && (
             <section className="disk-settings-section">
-              <h2>{tr('access.usb')}</h2>
+              {heading('usb')}
               <p>{tr('access.usbHelp')}</p>
               <p role="status">{tr('access.usbState.' + (incoming.state.usbState || 'disabled'))}</p>
               {incoming.usb.port && (
