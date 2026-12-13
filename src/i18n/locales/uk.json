@@ -351,6 +351,7 @@
   "storageRead.metrics": "Швидкість читання й запису дисків",
   "storageRead.actions": "Доступність дій зі сховищем",
   "storageRead.preferences": "Налаштування відображення SMART",
+  "metrics.lastObservation": "Дані могли застаріти. Останнє вимірювання — {{time}}.",
   "storageRead.stale": "Показано застарілі дані. Останнє успішне оновлення: {{time}}.",
   "storageRead.unavailable": "Дані ще не вдалося отримати.",
   "storageRead.actionsUnavailable": "Не вдалося перевірити доступні дії. Повторіть перевірку перед змінами.",

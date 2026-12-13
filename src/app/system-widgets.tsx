@@ -78,7 +78,9 @@ export function MemoryWidget() {
       <WidgetFoot withSpark={hasSparkline(values)}>
         {m
           ? tr('of_ad242546', { v0: bytes(m.memoryUsed), v1: bytes(m.memoryTotal) })
-          : tr('loading_b6819e91')}
+          : metrics.isError
+            ? tr('data_unavailable_9d99b9e6')
+            : tr('loading_b6819e91')}
       </WidgetFoot>
       <Sparkline values={values} max={100} label={tr('widget.memoryHistory')} />
     </>

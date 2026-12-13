@@ -1,5 +1,7 @@
 import { RadioOption } from '../shared/radio-option'
 import { useQueryValue } from './navigation'
+import { useContext } from 'react'
+import { EventsOffline } from './events'
 import { locale, tr } from '../i18n/index'
 import { WallpaperSettings } from './wallpaper'
 import { useModuleWidgets } from './module-registry'
@@ -27,6 +29,32 @@ import { usePreferencesSave } from './preferences-save'
 import { useUnsavedForm } from '../shared/interaction'
 export { newID, type Tile } from './desktop-layout'
 type LayoutDraft = { tiles: Tile[]; baseline: string; original: string }
+function MetricsNotice({
+  error,
+  observedAt,
+  fetching,
+  retry,
+}: {
+  error: Error | null
+  observedAt?: string
+  fetching: boolean
+  retry: () => void
+}) {
+  const offline = useContext(EventsOffline)
+  if (!error && !(offline && observedAt)) return null
+  return (
+    <Notice error={!!error}>
+      {error?.message}{' '}
+      {observedAt && tr('metrics.lastObservation', { time: new Date(observedAt).toLocaleString(locale()) })}{' '}
+      {error && (
+        <Button type="button" disabled={fetching} onClick={retry}>
+          {tr('retry_9e506acb')}
+        </Button>
+      )}
+    </Notice>
+  )
+}
+
 export function Dashboard() {
   const pointer = useRef<{
     id: string
@@ -282,7 +310,12 @@ export function Dashboard() {
         </div>
       )}
       {save.error && <Notice error>{save.error.message}</Notice>}
-      {metrics.error && <Notice error>{metrics.error.message}</Notice>}
+      <MetricsNotice
+        error={metrics.error}
+        observedAt={metrics.data?.observedAt}
+        fetching={metrics.isFetching}
+        retry={() => void metrics.refetch()}
+      />
       <div
         ref={grid}
         className="coordinate-grid"
@@ -693,9 +726,16 @@ export function HistoryPage() {
           ))}
         </div>
       </div>
-      {data.error && <Notice error>{data.error.message}</Notice>}
-      {rows.length < 2 ? (
-        <Notice>{tr('collecting_history_one_sample_per_minute_retained__7165e41c')}</Notice>
+      <MetricsNotice
+        error={data.error}
+        observedAt={rows.at(-1)?.observedAt}
+        fetching={data.isFetching}
+        retry={() => void data.refetch()}
+      />
+      {data.isPending ? (
+        <Notice>{tr('loading_b6819e91')}</Notice>
+      ) : rows.length < 2 ? (
+        !data.error && <Notice>{tr('collecting_history_one_sample_per_minute_retained__7165e41c')}</Notice>
       ) : (
         <>
           <section className="surface history-chart">
