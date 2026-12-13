@@ -184,6 +184,7 @@ const removableDevices = [
 ]
 const fixtureState = {
   preferences,
+  rejectPreferenceWrite: false,
   holdPreferenceWrites: false,
   releasePreferenceWrite: null as (() => void) | null,
   preferenceWrites: [] as Record<string, unknown>[],
@@ -198,6 +199,10 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   let value: unknown = {}
   if (url.pathname === '/api/v1/preferences') {
     if (method === 'PUT') {
+      if (fixtureState.rejectPreferenceWrite) {
+        fixtureState.rejectPreferenceWrite = false
+        return Response.json({ error: 'Order rejected' }, { status: 409 })
+      }
       if (fixtureState.holdPreferenceWrites)
         await new Promise<void>((resolve) => {
           fixtureState.releasePreferenceWrite = resolve
