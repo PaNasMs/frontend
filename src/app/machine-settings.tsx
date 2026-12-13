@@ -9,6 +9,7 @@ import { newID } from './dashboard'
 import { notify } from './notifications'
 import { request, type Identity } from '../api/client'
 
+type Plan = { fingerprint: string; confirmation: string }
 type Change = { action: string; value: string; title: string; description: string; danger: boolean }
 function formatClock(now: string, zone: string) {
   try {
@@ -29,37 +30,55 @@ export function MachineSettings() {
   const data = query.data
   const zone = useDraft(data?.zone ?? '', 'system.timezone')
   const clock = useDraft('', 'system.clock')
-  const [change, setChange] = useState<Change>()
+  const [change, setChange] = useState<Change & Plan>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const blocked = busy || query.isError || query.isFetching
+  const [pending] = useState(() => new Map<string, string>())
+  async function prepare(next: Change) {
+    setError('')
+    setBusy(true)
+    try {
+      const plan = await managed<Plan>('plan', { action: next.action, params: { value: next.value } })
+      setChange({ ...next, fingerprint: plan.fingerprint, confirmation: plan.confirmation })
+    } catch (e) {
+      setError((e as Error).message)
+      await query.refetch()
+    } finally {
+      setBusy(false)
+    }
+  }
   async function apply() {
     if (!change || blocked) return
     setBusy(true)
     setError('')
     try {
-      const { action, value } = change
+      const { action, value, fingerprint, confirmation } = change
       const params = { value }
-      const { fingerprint, confirmation } = await managed<{ fingerprint: string; confirmation: string }>(
-        'plan',
-        { action, params },
-      )
+      const key = JSON.stringify([action, value])
+      const id = pending.get(key) ?? newID()
+      pending.set(key, id)
       const job = await managed<{ id: string }>('run', {
-        id: newID(),
+        id,
         action,
         params,
         fingerprint,
         confirmation,
       })
-      await waitForJob(async () => (await managed<Job[]>('jobs')).find((j) => j.id === job.id))
+      await waitForJob(async () => {
+        const current = (await managed<Job[]>('jobs')).find((j) => j.id === job.id)
+        if (current && ['succeeded', 'failed', 'interrupted', 'cancelled'].includes(current.status))
+          pending.delete(key)
+        return current
+      })
       if (action === 'system.clock') clock.reset()
       setChange(undefined)
-      notify(tr('machine.saved'))
+      if ((await query.refetch()).isSuccess) notify(tr('machine.saved'))
     } catch (e) {
       setError((e as Error).message)
       setChange(undefined)
-    } finally {
       await query.refetch()
+    } finally {
       setBusy(false)
     }
   }
@@ -78,8 +97,7 @@ export function MachineSettings() {
         type="button"
         disabled={blocked || disabled}
         onClick={() => {
-          setError('')
-          setChange({ action: 'system.' + action, value, title, description, danger })
+          void prepare({ action: 'system.' + action, value, title, description, danger })
         }}
       >
         {title}
@@ -93,7 +111,7 @@ export function MachineSettings() {
       <ConfirmDialog
         open={!!change}
         title={change?.title ?? ''}
-        accept={tr('apply_768af677')}
+        accept={change?.title ?? tr('apply_768af677')}
         busy={busy}
         disabled={blocked}
         danger={change?.danger}
@@ -101,6 +119,9 @@ export function MachineSettings() {
         onConfirm={() => void apply()}
       >
         <p>{change?.description}</p>
+        <p className="mono" style={{ overflowWrap: 'anywhere' }}>
+          {change?.confirmation}
+        </p>
       </ConfirmDialog>
       <WaitingSurface busy={busy} className="general-settings">
         <section className="surface">
@@ -147,6 +168,11 @@ export function MachineSettings() {
                 )
               ) : (
                 <Notice>{tr('data_unavailable_9d99b9e6')}</Notice>
+              )}
+              {clock.dirty && (
+                <Button type="button" disabled={busy} onClick={() => clock.reset()}>
+                  {tr('discard_changes_9aff1e0e')}
+                </Button>
               )}
               {!data.ntp && (
                 <form onSubmit={(e) => e.preventDefault()}>

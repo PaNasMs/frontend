@@ -28,7 +28,8 @@ async function check(language, theme, text) {
       fingerprint: 'B'.repeat(64),
     },
   }
-  const actions = []
+  const actions = [],
+    ids = []
   let failure = ''
   await page.routeWebSocket('**/api/v1/**', () => {})
   await page.route('**/api/v1/**', async (route) => {
@@ -37,6 +38,7 @@ async function check(language, theme, text) {
     if (key === 'plan' && failure === 'denied')
       return route.fulfill({ status: 403, json: { error: 'Denied' } })
     if (key === 'run') {
+      ids.push(route.request().postDataJSON().id)
       if (failure === 'lost') return route.abort()
       const { action } = route.request().postDataJSON()
       actions.push(action)
@@ -69,7 +71,7 @@ async function check(language, theme, text) {
   await page.goto(origin + '/settings/general')
   const button = (key) => page.getByRole('button', { name: text['machine.' + key], exact: true })
   const modal = page.getByRole('dialog')
-  const confirm = () => modal.getByRole('button', { name: text.apply_768af677, exact: true }).click()
+  const confirm = () => modal.getByRole('button', { name: text['machine.no'], exact: true }).click()
   await button('stop').click()
   await expect(modal).toContainText(text['machine.sshWarning'])
   await page.keyboard.press('Escape')
@@ -80,12 +82,14 @@ async function check(language, theme, text) {
   for (const mode of ['denied', 'lost', '']) {
     failure = mode
     await button('no').click()
-    await confirm()
+    if (mode === 'denied') await expect(button('no')).toBeEnabled()
+    else await confirm()
     await expect(modal).toBeHidden()
     if (mode) expect(actions).toEqual([])
   }
   await expect(page.locator('input[type=datetime-local]')).toBeVisible()
   expect(actions).toEqual(['system.ntp'])
+  expect(ids).toEqual([ids[0], ids[0]])
   await page.close()
   console.log('PASS', language, theme)
 }
