@@ -1,3 +1,4 @@
+import { PhoneIndicators, usePhoneActivity } from './phone-activity'
 import { useOngoingCount } from './ongoing-tasks'
 import { useFileUploads, uploadActive, type UploadTask } from './file-uploads'
 import { useExclusivePopover } from '../shared/interaction'
@@ -65,7 +66,7 @@ function ActivityMenu({
   }, [])
   return (
     <details className="activity-menu" ref={menu}>
-      <summary className="topbar-action" title={title} aria-label={title}>
+      <summary className="topbar-action" title={title} aria-label={badge > 0 ? `${title} (${badge})` : title}>
         <Icon path={icon} />
         {badge > 0 && (
           <span className="topbar-badge" aria-hidden="true">
@@ -87,13 +88,22 @@ function ActivityMenu({
           </Button>
         </div>
         {mutation.error && <Notice error>{mutation.error.message}</Notice>}
-        <div className="activity-list">{children}</div>
+        <div
+          className="activity-list"
+          onClick={(event) => {
+            if (menu.current && event.target instanceof Element && event.target.closest('a[href]'))
+              menu.current.open = false
+          }}
+        >
+          {children}
+        </div>
       </section>
     </details>
   )
 }
 export function ActivityMenus({ only }: { only?: 'jobs' | 'notifications' }) {
   const running = useOngoingCount()
+  const activity = usePhoneActivity()
   const histories = modules().filter((module) => module.taskHistory)
   const moduleHistory = useQueries({
     queries: histories.map((module) => ({
@@ -143,7 +153,8 @@ export function ActivityMenus({ only }: { only?: 'jobs' | 'notifications' }) {
             if (failed?.status === 'rejected') throw failed.reason
           }}
         >
-          <JobsList />
+          <PhoneIndicators />
+          <JobsList hasModuleActivity={activity.length > 0} />
         </ActivityMenu>
       )}
       {only !== 'jobs' && (

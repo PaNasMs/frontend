@@ -74,3 +74,15 @@ export function longJobs(
 export function taskPercent(task: ActiveTask) {
   return task.percent == null ? '' : `${task.percent.toLocaleString(locale(), { maximumFractionDigits: 1 })}%`
 }
+
+export function mergeActivity(core: ActiveTask[], reported: ActiveTask[], uploadJobs: Set<string>) {
+  const seen = new Set([...core.map((task) => task.id), ...Array.from(uploadJobs, (id) => 'job:' + id)])
+  return [
+    ...core,
+    ...reported.filter((task) => {
+      if (seen.has(task.id)) return false
+      seen.add(task.id)
+      return true
+    }),
+  ]
+}

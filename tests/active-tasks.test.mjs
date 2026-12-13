@@ -63,3 +63,14 @@ for (const action of ['share.save', 'network.configure', 'file.permissions', 'fi
     assert.equal(active.id, 'job:job')
   }
 }
+
+const reports = [
+  { id: 'job:task' },
+  { id: 'job:upload' },
+  { id: 'module:terminal' },
+  { id: 'module:terminal' },
+]
+assert.deepEqual(
+  [...exports.mergeActivity([{ id: 'job:task' }], reports, new Set(['upload']))].map((item) => item.id),
+  ['job:task', 'module:terminal'],
+)

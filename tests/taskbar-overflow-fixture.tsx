@@ -1,3 +1,4 @@
+import { PhoneActivity } from '../src/app/phone-activity'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Link, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -6,7 +7,7 @@ import { ApplicationBar } from '../src/app/application-bar'
 import { ActivityMenus } from '../src/app/activity-menus'
 import { OngoingTasks } from '../src/app/ongoing-tasks'
 import { RemovableMenu } from '../src/app/removable'
-import { modules, registerModule, setModuleAccess } from '../src/app/module-registry'
+import { registerModule, setModuleAccess } from '../src/app/module-registry'
 import { operations } from '../src/app/operations'
 import { usePhone } from '../src/home/screen'
 import { initializeLanguage } from '../src/i18n'
@@ -239,7 +240,6 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 function Shell() {
   const phone = usePhone()
   const admin = role === 'admin'
-  const Indicator = modules().find((module) => module.backgroundIndicator)?.backgroundIndicator
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -251,7 +251,6 @@ function Shell() {
             Desktop
           </span>
           <div className="topbar-right">
-            {Indicator && <Indicator />}
             {admin && <RemovableMenu />}
             <ActivityMenus only="notifications" />
             <details className="profile-menu">
@@ -290,13 +289,15 @@ function Shell() {
         <Outlet />
       </main>
       {phone && (
-        <div className="phone-dock">
-          <OngoingTasks row />
-          <nav className="topbar phone-taskbar" aria-label="Sections">
-            <ApplicationBar phone />
-            <ActivityMenus only="jobs" />
-          </nav>
-        </div>
+        <PhoneActivity>
+          <div className="phone-dock">
+            <OngoingTasks row />
+            <nav className="topbar phone-taskbar" aria-label="Sections">
+              <ApplicationBar phone />
+              <ActivityMenus only="jobs" />
+            </nav>
+          </div>
+        </PhoneActivity>
       )}
     </>
   )

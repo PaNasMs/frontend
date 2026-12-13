@@ -1275,7 +1275,7 @@ function OperationForm({
     </Dialog.Portal>
   )
 }
-export function JobsList() {
+export function JobsList({ hasModuleActivity = false }: { hasModuleActivity?: boolean } = {}) {
   const uploads = useFileUploads()
   const activeFileJobs = new Set(uploads.flatMap((task) => task.jobIds ?? (task.jobId ? [task.jobId] : [])))
   const raidTasks = useRaidTasks()
@@ -1380,7 +1380,7 @@ export function JobsList() {
           ))}
       </div>
       {selected && <JobRecovery job={selected} onClose={() => setSelected(null)} />}
-      {data.data?.length === 0 && systemTasks.tasks.length === 0 && uploads.length === 0 && (
+      {!hasModuleActivity && data.data?.length === 0 && systemTasks.tasks.length === 0 && uploads.length === 0 && (
         <Notice>{tr('no_operations_yet_6c83f498')}</Notice>
       )}
     </>
