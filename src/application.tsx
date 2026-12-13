@@ -1,3 +1,4 @@
+import { PhoneActivity } from './app/phone-activity'
 import { applyTheme } from './home/theme'
 import { guestTheme, rememberGuestLanguage, rememberGuestTheme } from './home/guest'
 import { watchTableLabels } from './home/table-labels'
@@ -178,13 +179,6 @@ function Shell() {
             {sectionTitle}
           </span>
           <div className="topbar-right">
-            {/* Running modules keep their indicator and actions on a phone too. */}
-            {modules()
-              .filter((module) => module.backgroundIndicator)
-              .map((module) => {
-                const Indicator = module.backgroundIndicator!
-                return <Indicator key={module.id} />
-              })}
             {session.data?.role === 'admin' && <RemovableMenu />}
             <ActivityMenus only="notifications" />
             <details className="profile-menu" ref={menu}>
@@ -309,13 +303,15 @@ function Shell() {
       </main>
       <footer className="app-footer">PaNasMs · {packageInfo.version}</footer>
       {phone && (
-        <div className="phone-dock">
-          <OngoingTasks row />
-          <nav className="topbar phone-taskbar" aria-label={tr('ui.sections')}>
-            <ApplicationBar phone />
-            <ActivityMenus only="jobs" />
-          </nav>
-        </div>
+        <PhoneActivity>
+          <div className="phone-dock">
+            <OngoingTasks row />
+            <nav className="topbar phone-taskbar" aria-label={tr('ui.sections')}>
+              <ApplicationBar phone />
+              <ActivityMenus only="jobs" />
+            </nav>
+          </div>
+        </PhoneActivity>
       )}
     </>
   )

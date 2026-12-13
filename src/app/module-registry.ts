@@ -28,6 +28,10 @@ export type SettingsSection = {
   routes?: string[]
   administratorOnly?: boolean
 }
+export type ModuleActivity = { id: string; jobId?: string }
+export type BackgroundIndicatorProps = {
+  reportActivity?: (items: readonly ModuleActivity[]) => void
+}
 export type ModuleDefinition = {
   id: string
   title: string
@@ -42,7 +46,7 @@ export type ModuleDefinition = {
     clear: () => Promise<unknown>
   }
   tasks?: ComponentType
-  backgroundIndicator?: ComponentType
+  backgroundIndicator?: ComponentType<BackgroundIndicatorProps>
   component?: ComponentType<{ active?: boolean }>
   settings?: SettingsSection[]
   widgets?: Record<string, WidgetDefinition>

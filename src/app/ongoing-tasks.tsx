@@ -9,7 +9,8 @@ import { mdiSync, mdiPause, mdiProgressClock, mdiDotsHorizontal } from '@mdi/js'
 import { request } from '../api/client'
 import { Icon } from '../shared/ui'
 import { operations, type Job } from './operations'
-import { longJobs, taskPercent } from './active-tasks'
+import { usePhoneActivity } from './phone-activity'
+import { longJobs, mergeActivity, taskPercent } from './active-tasks'
 function useOngoing() {
   const { tasks: raids, error } = useRaidTasks(true)
   const jobs = useQuery({
@@ -48,7 +49,11 @@ function useOngoing() {
       operations,
     ),
   ]
-  return { tasks, jobsHref, stale: !!(error || jobs.error) }
+  return {
+    tasks: mergeActivity(tasks, usePhoneActivity(), activeFileJobs),
+    jobsHref,
+    stale: !!(error || jobs.error),
+  }
 }
 /** Number of long-running tasks, for the counter on the Tasks button. */
 export function useOngoingCount() {
@@ -63,7 +68,7 @@ export function OngoingTasks({ row = false }: { row?: boolean }) {
       <Link
         className={`ongoing-row ${task.paused ? 'paused' : ''}`}
         to={task.id === 'system-update' ? task.href! : jobsHref}
-        aria-label={`${task.title}: ${task.target}, ${task.paused ? tr('paused_de6ceb5b') : taskPercent(task) || tr('in_progress_169836f8')}`}
+        aria-label={`${task.title}${task.target ? ': ' + task.target : ''}, ${task.paused ? tr('paused_de6ceb5b') : taskPercent(task) || tr('in_progress_169836f8')}`}
       >
         <span className="ongoing-row-title">{task.title}</span>
         <progress max={100} value={task.percent} aria-hidden="true" />
@@ -101,7 +106,7 @@ export function OngoingTasks({ row = false }: { row?: boolean }) {
           key={task.id}
           to={task.id === 'system-update' ? task.href! : jobsHref}
           title={`${task.title} · ${task.target} · ${[taskPercent(task), task.stage].filter(Boolean).join(' · ')}${stale ? ' ' + tr('data_may_be_out_of_date_f878d6a7') : ''}`}
-          aria-label={`${task.title}: ${task.target}, ${task.paused ? tr('paused_de6ceb5b') : taskPercent(task) || tr('in_progress_169836f8')}`}
+          aria-label={`${task.title}${task.target ? ': ' + task.target : ''}, ${task.paused ? tr('paused_de6ceb5b') : taskPercent(task) || tr('in_progress_169836f8')}`}
         >
           <Icon path={task.paused ? mdiPause : task.href ? mdiSync : mdiProgressClock} size={18} />
           <span className="ongoing-task-percent">{taskPercent(task)}</span>

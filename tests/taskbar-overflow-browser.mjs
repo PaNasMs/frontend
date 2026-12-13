@@ -456,7 +456,7 @@ try {
     await page.getByRole('button', { name: 'Sections', exact: true }).click()
     await page.locator('.app-launcher-menu[aria-label="NAS sections"]').waitFor()
     assert.equal(await page.locator('.pinned-overflow-menu').count(), 0)
-    await page.locator('.activity-menu summary[aria-label="Tasks"]').click()
+    await page.locator('.activity-menu summary[title="Tasks"]').click()
     await page.locator('.activity-dropdown[aria-label="Tasks"]').waitFor()
     assert.equal(await page.locator('.app-launcher-menu').count(), 0)
     assert.equal(await page.locator('.pinned-overflow-menu').count(), 0)
