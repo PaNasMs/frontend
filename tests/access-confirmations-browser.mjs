@@ -319,6 +319,8 @@ try {
           await expect(page.getByRole('dialog')).toContainText('Reviewed user.key.delete')
           await page.locator('.operation-dialog .button[data-dialog-cancel]').press('Enter')
           await expect(page.getByRole('dialog')).toHaveCount(0)
+          await navigate(page, '/users/groups')
+          await checkPhoneActions(page, '.user-group-card', 2)
         }
 
         await navigate(page, '/profile/activity')

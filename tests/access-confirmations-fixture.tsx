@@ -196,7 +196,20 @@ window.fetch = async (input, init) => {
   if (method === 'GET' && ['/api/v1/avatar', '/api/v1/wallpaper'].includes(url.pathname))
     return Response.json({ version: '' })
   if (url.pathname === '/api/v1/users' && method === 'GET')
-    return Response.json({ groups: [{ name: 'users', gid: '100' }], shells: ['/bin/bash'], users: [profile] })
+    return Response.json({
+      groups: [
+        {
+          name: 'users',
+          gid: '100',
+          members: [],
+          primaryMembers: ['fixture'],
+          editable: true,
+          system: false,
+        },
+      ],
+      shells: ['/bin/bash'],
+      users: [profile],
+    })
 
   if (url.pathname === '/api/v1/profile') {
     if (method === 'GET') return Response.json({ ...profile, keys: structuredClone(fixture.keys) })
