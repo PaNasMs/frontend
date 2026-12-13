@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome',
@@ -32,6 +32,7 @@ try {
   assert.ok(m[1].note.length > 0 && m[2].note.length > 0 && m[1].note !== m[2].note)
   assert.equal(await page.locator('.widget-array-note').count(), 1)
   await page.getByRole('button', { name: 'Telemetry unavailable' }).click()
+  await expect(members).toHaveClass(Array(4).fill('tone-muted'))
   m = await read()
   // When telemetry is unavailable no cached value may look current.
   assert.ok(m.every((x) => x.tone === 'tone-muted'))

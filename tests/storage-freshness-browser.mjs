@@ -243,7 +243,10 @@ try {
     await expect(policy).toHaveValue('manual')
     await expect(readOnly).toBeChecked()
     await dialog.getByRole('button', { name: text.continue_3f75368a, exact: true }).click()
-    const confirm = dialog.getByRole('button', { name: text.confirm_0467ae4b, exact: true })
+    const confirm = dialog.getByRole('button', {
+      name: `${text.mount_options_64cffcf3} · Fixture volume · /dev/sda1`,
+      exact: true,
+    })
     await expect(confirm).toBeEnabled()
     await control(failure).evaluate((button) => button.click())
     await expect(confirm).toBeDisabled()
