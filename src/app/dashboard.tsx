@@ -1,6 +1,6 @@
 import { RadioOption } from '../shared/radio-option'
 import { useQueryValue } from './navigation'
-import { tr } from '../i18n/index'
+import { locale, tr } from '../i18n/index'
 import { WallpaperSettings } from './wallpaper'
 import { useModuleWidgets } from './module-registry'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -527,6 +527,7 @@ export function HistoryPage() {
     refetchInterval: 60000,
   })
   const rows = data.data ?? []
+  const language = locale()
   function chart(key: 'cpu' | 'memory' | 'disk-read' | 'disk-write' | 'network-read' | 'network-write') {
     const values = rows.map((m) =>
       key === 'cpu'
@@ -542,7 +543,9 @@ export function HistoryPage() {
     const max = key === 'cpu' || key === 'memory' ? 100 : Math.max(1, ...values.map((v) => v ?? 0))
     const present = values.filter((v): v is number => v != null && Number.isFinite(v))
     const format = (value: number) =>
-      key === 'cpu' || key === 'memory' ? `${value.toFixed(1)}%` : `${bytes(value)}/s`
+      key === 'cpu' || key === 'memory'
+        ? `${value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+        : `${bytes(value)}/s`
     const selected = hovered[key]
     const points = values.map((val, i) =>
       val == null
@@ -608,7 +611,7 @@ export function HistoryPage() {
         <div className="chart-summary" aria-live="polite">
           {selected != null && rows[selected] ? (
             <span>
-              {new Date(rows[selected].observedAt).toLocaleString()} ·{' '}
+              {new Date(rows[selected].observedAt).toLocaleString(language)} ·{' '}
               {values[selected] == null ? '—' : format(values[selected])}
             </span>
           ) : (
@@ -626,15 +629,16 @@ export function HistoryPage() {
         <div className="chart-summary">
           <span>0 — {key === 'cpu' || key === 'memory' ? '100%' : bytes(max) + '/s'}</span>
           <span>
-            {rows.length ? new Date(rows[0].observedAt).toLocaleString() : '—'} —{' '}
-            {rows.length ? new Date(rows[rows.length - 1].observedAt).toLocaleString() : '—'}
+            {rows.length ? new Date(rows[0].observedAt).toLocaleString(language) : '—'} —{' '}
+            {rows.length ? new Date(rows[rows.length - 1].observedAt).toLocaleString(language) : '—'}
           </span>
         </div>
         <details
           className="chart-values"
-          onToggle={(event) =>
-            setOpenValues((previous) => ({ ...previous, [key]: event.currentTarget.open }))
-          }
+          onToggle={(event) => {
+            const open = event.currentTarget.open
+            setOpenValues((previous) => ({ ...previous, [key]: open }))
+          }}
         >
           <summary>{tr('ui.chartData')}</summary>
           {openValues[key] && (
@@ -649,11 +653,11 @@ export function HistoryPage() {
                 <tbody>
                   {rows.map((row, i) => (
                     <tr key={row.observedAt}>
-                      <td>{new Date(row.observedAt).toLocaleString()}</td>
+                      <td>{new Date(row.observedAt).toLocaleString(language)}</td>
                       <td>
                         {values[i] == null
                           ? '—'
-                          : Number(values[i]).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                          : Number(values[i]).toLocaleString(language, { maximumFractionDigits: 2 })}
                       </td>
                     </tr>
                   ))}
