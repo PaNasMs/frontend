@@ -3,7 +3,7 @@ import { useOngoingCount } from './ongoing-tasks'
 import { useFileUploads, uploadActive, type UploadTask } from './file-uploads'
 import { useExclusivePopover } from '../shared/interaction'
 import { tr } from '../i18n/index'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { mdiBellOutline, mdiFormatListChecks, mdiDeleteSweepOutline } from '@mdi/js'
@@ -20,6 +20,7 @@ function ActivityMenu({
   canClear,
   clear,
   children,
+  onOpenChange,
   badge = 0,
 }: {
   id: string
@@ -29,6 +30,7 @@ function ActivityMenu({
   canClear: boolean
   clear: () => Promise<unknown>
   children: ReactNode
+  onOpenChange?: (open: boolean) => void
   badge?: number
 }) {
   const menu = useRef<HTMLDetailsElement>(null)
@@ -49,9 +51,18 @@ function ActivityMenu({
   }, [params, setParams, id])
   useEffect(() => {
     const close = (e: PointerEvent) => {
+      if (
+        document.querySelector('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]')
+      )
+        return
       if (menu.current && !menu.current.contains(e.target as Node)) menu.current.open = false
     }
     const escape = (e: KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        (e.target instanceof Element && e.target.closest('[role="dialog"],[role="alertdialog"]'))
+      )
+        return
       if (e.key === 'Escape' && menu.current?.open) {
         menu.current.open = false
         menu.current.querySelector('summary')?.focus()
@@ -65,7 +76,11 @@ function ActivityMenu({
     }
   }, [])
   return (
-    <details className="activity-menu" ref={menu}>
+    <details
+      className="activity-menu"
+      ref={menu}
+      onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
+    >
       <summary className="topbar-action" title={title} aria-label={badge > 0 ? `${title} (${badge})` : title}>
         <Icon path={icon} />
         {badge > 0 && (
@@ -102,11 +117,20 @@ function ActivityMenu({
   )
 }
 export function ActivityMenus({ only }: { only?: 'jobs' | 'notifications' }) {
+  return (
+    <>
+      {only !== 'notifications' && <JobMenu />}
+      {only !== 'jobs' && <NotificationMenu />}
+    </>
+  )
+}
+function JobMenu() {
+  const [open, setOpen] = useState(false)
   const running = useOngoingCount()
   const activity = usePhoneActivity()
   const histories = modules().filter((module) => module.taskHistory)
   const moduleHistory = useQueries({
-    queries: histories.map((module) => ({
+    queries: (open ? histories : []).map((module) => ({
       queryKey: ['module-task-history', module.id],
       queryFn: module.taskHistory!.status,
       refetchInterval: 2000,
@@ -115,18 +139,18 @@ export function ActivityMenus({ only }: { only?: 'jobs' | 'notifications' }) {
   const uploads = useFileUploads()
   const q = useQueryClient()
   const session = useQuery({ queryKey: ['session'], queryFn: () => request<Identity>('session') })
-  const admin = session.data?.role === 'admin'
+
   const jobs = useQuery({
     queryKey: ['jobs'],
     queryFn: () => managed<Job[]>('jobs'),
     enabled: !!session.data,
   })
-  const alerts = useQuery({ queryKey: ['notifications'], queryFn: () => request<Alert[]>('notifications') })
   return (
     <>
-      {session.data && only !== 'notifications' && (
+      {session.data && (
         <ActivityMenu
           id="jobs"
+          onOpenChange={setOpen}
           badge={running}
           title={tr('tasks_2ff08344')}
           icon={mdiFormatListChecks}
@@ -154,21 +178,24 @@ export function ActivityMenus({ only }: { only?: 'jobs' | 'notifications' }) {
           }}
         >
           <PhoneIndicators />
-          <JobsList hasModuleActivity={activity.length > 0} />
-        </ActivityMenu>
-      )}
-      {only !== 'jobs' && (
-        <ActivityMenu
-          id="notifications"
-          title={tr('notifications_ee3c35f3')}
-          icon={mdiBellOutline}
-          clearLabel={tr('clear_history_active_warnings_will_remain_03fdf588')}
-          canClear={!!alerts.data?.some((a) => !a.active)}
-          clear={() => request('notifications', 'DELETE')}
-        >
-          <NotificationsList />
+          {open && <JobsList hasModuleActivity={activity.length > 0} />}
         </ActivityMenu>
       )}
     </>
+  )
+}
+function NotificationMenu() {
+  const alerts = useQuery({ queryKey: ['notifications'], queryFn: () => request<Alert[]>('notifications') })
+  return (
+    <ActivityMenu
+      id="notifications"
+      title={tr('notifications_ee3c35f3')}
+      icon={mdiBellOutline}
+      clearLabel={tr('clear_history_active_warnings_will_remain_03fdf588')}
+      canClear={!!alerts.data?.some((a) => !a.active)}
+      clear={() => request('notifications', 'DELETE')}
+    >
+      <NotificationsList />
+    </ActivityMenu>
   )
 }

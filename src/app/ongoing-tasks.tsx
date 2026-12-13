@@ -2,7 +2,7 @@ import { useFileUploads, uploadActive, uploadPercent, fileTaskTitle } from './fi
 import { useUpdateTask } from './system-updates'
 import { tr } from '../i18n/index'
 import { useRaidTasks } from './raid-tasks'
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { mdiSync, mdiPause, mdiProgressClock, mdiDotsHorizontal } from '@mdi/js'
@@ -18,11 +18,17 @@ function useOngoing() {
     queryFn: () => request<Job[]>('manage?view=jobs'),
     refetchInterval: 5000,
   })
-  const [now, setNow] = useState(Date.now)
+  const now = Date.now()
+  const [, refresh] = useReducer((n: number) => n + 1, 0)
+  const deadline = (jobs.data ?? []).reduce((next, job) => {
+    const at = Date.parse(job.created) + 10000
+    return job.status === 'running' && at > now ? Math.min(at, next) : next
+  }, Infinity)
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
+    if (!Number.isFinite(deadline)) return
+    const timer = setTimeout(refresh, Math.min(2147483647, Math.max(0, deadline - Date.now())))
+    return () => clearTimeout(timer)
+  }, [deadline])
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   params.set('panel', 'jobs')
@@ -55,12 +61,22 @@ function useOngoing() {
     stale: !!(error || jobs.error),
   }
 }
+const Ongoing = createContext<ReturnType<typeof useOngoing> | null>(null)
+export function OngoingProvider({ children }: { children: ReactNode }) {
+  const value = useOngoing()
+  return <Ongoing.Provider value={value}>{children}</Ongoing.Provider>
+}
+function useSharedTasks() {
+  const value = useContext(Ongoing)
+  if (!value) throw new Error('Missing OngoingProvider')
+  return value
+}
 /** Number of long-running tasks, for the counter on the Tasks button. */
 export function useOngoingCount() {
-  return useOngoing().tasks.length
+  return useSharedTasks().tasks.length
 }
 export function OngoingTasks({ row = false }: { row?: boolean }) {
-  const { tasks, jobsHref, stale } = useOngoing()
+  const { tasks, jobsHref, stale } = useSharedTasks()
   if (!tasks.length) return null
   if (row) {
     const task = tasks[0]
