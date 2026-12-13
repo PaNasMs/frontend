@@ -10,7 +10,8 @@ const browser = await chromium.launch({
 
 async function check(language, theme, text) {
   const page = await browser.newPage({ viewport: { width: 320, height: 840 } })
-  let history = []
+  let history = [],
+    muted = []
   let attempts = 0
   const created = 1780000000
   const deliveryRows = [
@@ -23,6 +24,11 @@ async function check(language, theme, text) {
     const req = route.request()
     const url = new URL(req.url())
     const key = url.searchParams.get('view') ?? url.pathname.split('/').pop()
+    if (key === 'notification-profile' && req.method() === 'PUT') {
+      const body = req.postDataJSON()
+      assert.deepEqual(body.routes, { info: [], warning: [], error: ['email'], critical: ['telegram'] })
+      muted = body.muted ?? []
+    }
     if (key === 'notification-retry') {
       assert.equal(req.method(), 'POST')
       assert.deepEqual(req.postDataJSON(), { id: 3 })
@@ -42,6 +48,7 @@ async function check(language, theme, text) {
       wallpaper: {},
       'notification-profile': {
         preferences: {
+          muted,
           enabled: true,
           email: '',
           chatId: '',
@@ -67,8 +74,16 @@ async function check(language, theme, text) {
   )
   await page.goto(origin + '/profile/notifications')
   await expect(page.getByText(text['delivery.empty'], { exact: true })).toBeVisible()
+  const modules = page.getByRole('checkbox', { name: text['events.modules'], exact: true })
+  await expect(modules).toBeChecked()
+  await modules.focus()
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: text.apply_768af677, exact: true }).click()
+  await expect.poll(() => muted).toEqual(['modules'])
   history = deliveryRows
   await page.reload()
+  await expect(modules).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: text['events.storage'], exact: true })).toBeChecked()
   const table = page.locator('table').filter({ hasText: text['delivery.pushFailed'] })
   const rows = table.locator('tbody tr')
   await expect(rows).toHaveCount(3)

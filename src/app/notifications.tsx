@@ -22,6 +22,14 @@ export type Alert = {
   created: string
   updated: string
 }
+function alertText(a: Alert) {
+  let message: string
+  if (a.id.startsWith('module:')) message = tr('events.moduleFailed', { name: a.id.slice(7) })
+  else if (a.id.startsWith('raid:')) message = tr('events.raidFailed', { name: a.id.slice(5) })
+  else if (a.id === 'os-check') message = tr('events.aptFailed')
+  else return a.message
+  return a.active ? message : tr('events.resolved', { message })
+}
 const severityIcons = {
   info: mdiInformationOutline,
   success: mdiCheckCircleOutline,
@@ -75,7 +83,7 @@ export function NotificationsList() {
         <article className="surface notification-item" key={a.id}>
           <div className="notification-message">
             <Importance alert={a} />
-            <p>{a.message}</p>
+            <p>{alertText(a)}</p>
           </div>
           {a.active && !a.id.startsWith('job:') && <p className="small muted">{tr('alerts.problemHint')}</p>}
           <div className="notification-footer">
@@ -98,7 +106,7 @@ export function NotificationsList() {
                   title={tr('alerts.openSource')}
                   aria-label={tr('alerts.openSource')}
                   to={
-                    a.id.startsWith('update:')
+                    a.id.startsWith('module:') ? '/modules' : a.id === 'os-check' ? '/system/updates' : a.id.startsWith('update:')
                       ? '/settings/updates'
                       : a.id.startsWith('cpu-') || a.id.startsWith('cooling-')
                         ? '/settings/general'
@@ -190,7 +198,7 @@ export function NotificationToasts() {
             aria-label={tr('dismiss_notification_5e107a81')}
             onClick={() => setToasts((old) => old.filter((x) => x.id !== a.id))}
           />
-          <p>{a.message}</p>
+          <p>{alertText(a)}</p>
           <div>
             {!a.id.startsWith('local:') && (
               <Link
