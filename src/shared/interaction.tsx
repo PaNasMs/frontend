@@ -14,6 +14,7 @@ export function ConfirmDialog({
   danger = false,
   busy = false,
   disabled = false,
+  fallbackFocus,
   onConfirm,
   onCancel,
 }: {
@@ -24,6 +25,7 @@ export function ConfirmDialog({
   danger?: boolean
   busy?: boolean
   disabled?: boolean
+  fallbackFocus?: () => HTMLElement | null
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -38,6 +40,7 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <DialogContent
+          fallbackFocus={fallbackFocus}
           className="dialog compact-confirm"
           busy={busy}
           onOpenAutoFocus={(event) => {
