@@ -1,3 +1,4 @@
+import { MachineSettings } from './machine-settings'
 import { ListState, NoMatches } from '../shared/list-state'
 import { NotificationSettings } from './notification-settings'
 import { ExternalSettings } from './external-connections'
@@ -348,6 +349,7 @@ registerModule({
         <div className="general-settings">
           <HostnameSettings />
           <WebSettings />
+          <MachineSettings />
           <CoolingSettings kind="cpu" className="surface" />
           <OLEDSettings />
           <PowerControlSettings />
