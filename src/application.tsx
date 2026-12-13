@@ -12,7 +12,7 @@ import { PowerMenu } from './app/power-menu'
 import { ApplicationBar } from './app/application-bar'
 import { registerShortcuts, apps } from './app/desktop-layout'
 import { usePhone } from './home/screen'
-import { OngoingTasks } from './app/ongoing-tasks'
+import { OngoingProvider, OngoingTasks } from './app/ongoing-tasks'
 import { StrictMode, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -218,47 +218,49 @@ function Shell() {
           </div>
         </header>
       ) : (
-        <header className="topbar">
-          <ApplicationBar />
-          <div className="topbar-right">
-            {session.data?.role === 'admin' && <RemovableMenu />}
-            <ActivityMenus />
-            <details className="profile-menu" ref={menu}>
-              <summary
-                className="user-avatar"
-                aria-label={tr('user_menu_fe38d8c6')}
-                title={session.data?.username}
-              >
-                {avatar.data?.version ? (
-                  <img src={`/api/v1/avatar/image?v=${avatar.data.version}`} alt="" />
-                ) : (
-                  session.data?.username.slice(0, 1).toUpperCase()
-                )}
-              </summary>
-              <div className="profile-dropdown">
-                <strong>{session.data?.name || session.data?.username}</strong>
-                <Link
-                  to="/profile"
-                  onClick={() => {
-                    if (menu.current) menu.current.open = false
-                  }}
+        <OngoingProvider>
+          <header className="topbar">
+            <ApplicationBar />
+            <div className="topbar-right">
+              {session.data?.role === 'admin' && <RemovableMenu />}
+              <ActivityMenus />
+              <details className="profile-menu" ref={menu}>
+                <summary
+                  className="user-avatar"
+                  aria-label={tr('user_menu_fe38d8c6')}
+                  title={session.data?.username}
                 >
-                  <Icon path={mdiAccountOutline} size={18} />
-                  {tr('my_profile_88060502')}
-                </Link>
-                <button
-                  aria-label={tr('sign_out_026abb1e')}
-                  onClick={() => logout.mutate()}
-                  disabled={logout.isPending}
-                >
-                  <Icon path={mdiLogout} size={18} />
-                  {tr('sign_out_026abb1e')}
-                </button>
-                {session.data?.role === 'admin' && <PowerMenu />}
-              </div>
-            </details>
-          </div>
-        </header>
+                  {avatar.data?.version ? (
+                    <img src={`/api/v1/avatar/image?v=${avatar.data.version}`} alt="" />
+                  ) : (
+                    session.data?.username.slice(0, 1).toUpperCase()
+                  )}
+                </summary>
+                <div className="profile-dropdown">
+                  <strong>{session.data?.name || session.data?.username}</strong>
+                  <Link
+                    to="/profile"
+                    onClick={() => {
+                      if (menu.current) menu.current.open = false
+                    }}
+                  >
+                    <Icon path={mdiAccountOutline} size={18} />
+                    {tr('my_profile_88060502')}
+                  </Link>
+                  <button
+                    aria-label={tr('sign_out_026abb1e')}
+                    onClick={() => logout.mutate()}
+                    disabled={logout.isPending}
+                  >
+                    <Icon path={mdiLogout} size={18} />
+                    {tr('sign_out_026abb1e')}
+                  </button>
+                  {session.data?.role === 'admin' && <PowerMenu />}
+                </div>
+              </details>
+            </div>
+          </header>
+        </OngoingProvider>
       )}
       <NotificationToasts />
       <main
@@ -306,13 +308,15 @@ function Shell() {
       <footer className="app-footer">PaNasMs · {packageInfo.version}</footer>
       {phone && (
         <PhoneActivity>
-          <div className="phone-dock">
-            <OngoingTasks row />
-            <nav className="topbar phone-taskbar" aria-label={tr('ui.sections')}>
-              <ApplicationBar phone />
-              <ActivityMenus only="jobs" />
-            </nav>
-          </div>
+          <OngoingProvider>
+            <div className="phone-dock">
+              <OngoingTasks row />
+              <nav className="topbar phone-taskbar" aria-label={tr('ui.sections')}>
+                <ApplicationBar phone />
+                <ActivityMenus only="jobs" />
+              </nav>
+            </div>
+          </OngoingProvider>
         </PhoneActivity>
       )}
     </>

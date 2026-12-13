@@ -375,13 +375,13 @@ export function ProfilePage() {
                 <Icon path={mdiKeyPlus} />
               </Button>
             </section>
-            {data.data && (
-              <section className="surface" hidden={section !== 'activity'}>
+            {data.data && section === 'activity' && (
+              <section className="surface">
                 <UserSessions user={data.data.username} />
               </section>
             )}
-            {data.data && (
-              <section className="surface" hidden={section !== 'activity'}>
+            {data.data && section === 'activity' && (
+              <section className="surface">
                 <UserHistory user={data.data.username} />
               </section>
             )}

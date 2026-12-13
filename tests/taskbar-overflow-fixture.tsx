@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mdiFolderOutline } from '@mdi/js'
 import { ApplicationBar } from '../src/app/application-bar'
 import { ActivityMenus } from '../src/app/activity-menus'
-import { OngoingTasks } from '../src/app/ongoing-tasks'
+import { OngoingProvider, OngoingTasks } from '../src/app/ongoing-tasks'
 import { RemovableMenu } from '../src/app/removable'
 import { registerModule, setModuleAccess } from '../src/app/module-registry'
 import { operations } from '../src/app/operations'
@@ -265,22 +265,24 @@ function Shell() {
           </div>
         </header>
       ) : (
-        <header className="topbar">
-          <ApplicationBar />
-          <div className="topbar-right">
-            {admin && <RemovableMenu />}
-            <ActivityMenus />
-            <details className="profile-menu">
-              <summary className="user-avatar" aria-label="User menu">
-                P
-              </summary>
-              <div className="profile-dropdown">
-                <strong>Fixture user</strong>
-                <Link to="/profile">Profile</Link>
-              </div>
-            </details>
-          </div>
-        </header>
+        <OngoingProvider>
+          <header className="topbar">
+            <ApplicationBar />
+            <div className="topbar-right">
+              {admin && <RemovableMenu />}
+              <ActivityMenus />
+              <details className="profile-menu">
+                <summary className="user-avatar" aria-label="User menu">
+                  P
+                </summary>
+                <div className="profile-dropdown">
+                  <strong>Fixture user</strong>
+                  <Link to="/profile">Profile</Link>
+                </div>
+              </details>
+            </div>
+          </header>
+        </OngoingProvider>
       )}
       <main id="main-content" tabIndex={-1} className="workspace">
         <button type="button" data-testid="outside-toolbar">
@@ -290,13 +292,15 @@ function Shell() {
       </main>
       {phone && (
         <PhoneActivity>
-          <div className="phone-dock">
-            <OngoingTasks row />
-            <nav className="topbar phone-taskbar" aria-label="Sections">
-              <ApplicationBar phone />
-              <ActivityMenus only="jobs" />
-            </nav>
-          </div>
+          <OngoingProvider>
+            <div className="phone-dock">
+              <OngoingTasks row />
+              <nav className="topbar phone-taskbar" aria-label="Sections">
+                <ApplicationBar phone />
+                <ActivityMenus only="jobs" />
+              </nav>
+            </div>
+          </OngoingProvider>
         </PhoneActivity>
       )}
     </>
