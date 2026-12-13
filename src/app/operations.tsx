@@ -477,6 +477,10 @@ export const operations: Record<string, Operation> = {
     label: tr('disable_at_startup_15bc5d78'),
     fields: [{ key: 'target', label: tr('service_service_86e80213') }],
   },
+  'updates.policy': {
+    label: tr('os.schedule'),
+    fields: [{ key: 'schedule', label: tr('os.hour'), type: 'select' }],
+  },
   'updates.refresh': { label: tr('check_for_updates_fa7bfc55'), fields: [] },
   'updates.install': { label: tr('install_os_updates_36c392a4'), fields: [] },
   'nfs.export': {
@@ -782,7 +786,7 @@ function OperationForm({
         confirmation: reviewed?.confirmation,
       })
       if (
-        ['smart.schedule', 'smart.unschedule'].includes(action) ||
+        ['smart.schedule', 'smart.unschedule', 'updates.policy'].includes(action) ||
         action.startsWith('user.') ||
         action.startsWith('group.')
       ) {
@@ -798,7 +802,7 @@ function OperationForm({
             ),
           )
         }
-        if (!action.startsWith('user.') && !action.startsWith('group.')) {
+        if (action !== 'updates.policy' && !action.startsWith('user.') && !action.startsWith('group.')) {
           await q.cancelQueries({ queryKey: ['management-storage'] })
           await q
             .invalidateQueries({ queryKey: ['management-storage'] }, { throwOnError: true })
