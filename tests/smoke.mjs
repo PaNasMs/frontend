@@ -30,6 +30,7 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const desktop = page.getByRole('heading', { name: 'Desktop', exact: true })
   await expect(desktop).toBeVisible()
+  await events.waitForEvent('framereceived', { timeout: 15000 })
   assert.equal(events.isClosed(), false)
   await page.screenshot({ path: `${directory}/desktop.png`, fullPage: true })
   await button('Customize desktop').click()
@@ -56,6 +57,7 @@ try {
     page.getByRole('tabpanel').getByRole('img', { name: 'Mounted', exact: true }).first(),
   ).toBeVisible()
   await page.goto(url + '/profile/appearance')
+  await expect(page.locator('input[name=profile-theme]:checked')).toHaveValue(initialPreferences.theme)
   const theme = initialPreferences.theme === 'light' ? 'Dark' : 'Light'
   const option = page.getByRole('radio', { name: theme, exact: true })
   await option.press('Space')
