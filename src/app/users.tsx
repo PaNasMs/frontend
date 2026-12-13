@@ -1,6 +1,7 @@
+import { ListState, NoMatches } from '../shared/list-state'
+import { useSearchParams } from 'react-router-dom'
 import { MultiSelect } from '../shared/multi-select'
 import { useDraft } from '../shared/interaction'
-import { useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import { useQuery } from '@tanstack/react-query'
 import { mdiAccountPlusOutline, mdiAccountGroupOutline, mdiArrowLeft, mdiCheck, mdiDeleteOutline, mdiPencilOutline, mdiKeyPlus, mdiKeyChange, mdiFolderMoveOutline, mdiRefresh, mdiShieldAccountOutline, mdiToggleSwitchOutline, mdiToggleSwitchOffOutline, mdiAccountOutline, mdiKeyOutline, mdiMonitor, mdiHistory } from '@mdi/js'
@@ -416,7 +417,22 @@ export function Users() {
   const [tab, setTab] = useRouteTab('/users', ['accounts', 'groups'], 'accounts')
   const [selected, setSelected] = useQueryValue('user')
   const [services, setServices] = useQueryValue('service', '0', ['0', '1'])
-  const [search, setSearch] = useState('')
+  const [params, setParams] = useSearchParams()
+  const search = params.get('search') ?? ''
+  function updateSearch(value: string, revealSystem = false) {
+    const next = new URLSearchParams(params)
+    if (value) next.set('search', value)
+    else next.delete('search')
+    if (revealSystem) next.set('service', '1')
+    setParams(next, { replace: !!value })
+  }
+  const accounts = data.data?.users.filter((u) => services === '1' || u.category !== 'service')
+  const visibleGroups = data.data?.groups.filter((g) => services === '1' || !g.system || g.name === 'sudo')
+  const users = accounts?.filter((u) =>
+    `${u.username} ${u.name}`.toLowerCase().includes(search.toLowerCase()),
+  )
+  const groups = visibleGroups?.filter((g) => g.name.toLowerCase().includes(search.toLowerCase()))
+  const onlySystem = !(tab === 'accounts' ? accounts : visibleGroups)?.length
   if (selected && data.data)
     return <AccountDetails username={selected} inventory={data.data} onBack={() => setSelected('')} />
   return (
@@ -466,7 +482,7 @@ export function Users() {
               aria-label={tr('accounts.filter')}
               placeholder={tr('accounts.filter')}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => updateSearch(e.target.value)}
             />
             <label className="check">
               <input
@@ -477,93 +493,90 @@ export function Users() {
               {tr('accounts.showSystem')}
             </label>
           </div>
-          {data.error && <Notice error>{data.error.message}</Notice>}
+          <ListState query={data} source={tr('users_and_groups_37ba925b')} />
+          {data.isSuccess &&
+            (tab === 'accounts' ? users : groups)?.length === 0 &&
+            ((tab === 'accounts' ? data.data.users : data.data.groups).length ? (
+              <NoMatches reset={() => updateSearch('', onlySystem)} />
+            ) : (
+              <Notice>{tr(tab === 'accounts' ? 'lists.noUsers' : 'lists.noGroups')}</Notice>
+            ))}
           <Tabs.Content value="accounts">
             <div className="user-card-grid">
-              {data.data?.users
-                .filter(
-                  (u) =>
-                    (services === '1' || u.category !== 'service') &&
-                    `${u.username} ${u.name}`.toLowerCase().includes(search.toLowerCase()),
-                )
-                .map((u) => (
-                  <button
-                    className="surface user-card"
-                    key={u.username}
-                    onClick={() => setSelected(u.username)}
-                  >
-                    <Icon path={mdiShieldAccountOutline} />
-                    <div>
-                      <strong>{u.name || u.username}</strong>
-                      <p className="muted">{u.username}</p>
-                      <span className="small">{category(u.category)}</span>
-                    </div>
-                    <span className={`badge ${u.disabled || u.expired ? 'warning' : ''}`}>
-                      {u.disabled
-                        ? tr('accounts.disabledState')
-                        : u.expired
-                          ? tr('accounts.expiredState')
-                          : u.passwordStatus === 'locked'
-                            ? tr('accounts.lockedPassword')
-                            : u.panel
-                              ? tr('accounts.panelEnabled')
-                              : tr('accounts.panelDisabled')}
-                    </span>
-                  </button>
-                ))}
+              {users?.map((u) => (
+                <button
+                  className="surface user-card"
+                  key={u.username}
+                  onClick={() => setSelected(u.username)}
+                >
+                  <Icon path={mdiShieldAccountOutline} />
+                  <div>
+                    <strong>{u.name || u.username}</strong>
+                    <p className="muted">{u.username}</p>
+                    <span className="small">{category(u.category)}</span>
+                  </div>
+                  <span className={`badge ${u.disabled || u.expired ? 'warning' : ''}`}>
+                    {u.disabled
+                      ? tr('accounts.disabledState')
+                      : u.expired
+                        ? tr('accounts.expiredState')
+                        : u.passwordStatus === 'locked'
+                          ? tr('accounts.lockedPassword')
+                          : u.panel
+                            ? tr('accounts.panelEnabled')
+                            : tr('accounts.panelDisabled')}
+                  </span>
+                </button>
+              ))}
             </div>
           </Tabs.Content>
           <Tabs.Content value="groups">
             <div className="user-card-grid">
-              {data.data?.groups
-                .filter(
-                  (g) => (services === '1' || !g.system || g.name === 'sudo') && g.name.includes(search),
-                )
-                .map((g) => (
-                  <article className="surface user-group-card" key={g.name}>
-                    <div className="user-section-heading">
-                      <h2>{g.name}</h2>
-                      <span className="small muted">GID {g.gid}</span>
-                      <div className="actions">
-                        {g.editable && (
-                          <OperationButton
-                            actions={['group.edit']}
-                            fields={[{ key: 'members', label: tr('members_fcb848e4'), type: 'users' }]}
-                            initial={{ target: g.name, members: g.members }}
-                            choices={{
-                              members: (data.data?.users ?? [])
-                                .filter((u) => u.category !== 'service')
-                                .map((u) => ({
-                                  id: u.username,
-                                  label:
-                                    u.username +
-                                    (g.primaryMembers.includes(u.username)
-                                      ? ` · ${tr('accounts.primary')}`
-                                      : ''),
-                                  disabled: false,
-                                })),
-                            }}
-                            label={tr('edit_group_members_ad891d65')}
-                            icon={mdiPencilOutline}
-                          />
-                        )}
-                        {g.editable && !g.system && (
-                          <OperationButton
-                            actions={['group.delete']}
-                            fields={[]}
-                            initial={{ target: g.name }}
-                            label={tr('delete_group_05b970e6')}
-                            icon={mdiDeleteOutline}
-                            autoReview
-                          />
-                        )}
-                      </div>
+              {groups?.map((g) => (
+                <article className="surface user-group-card" key={g.name}>
+                  <div className="user-section-heading">
+                    <h2>{g.name}</h2>
+                    <span className="small muted">GID {g.gid}</span>
+                    <div className="actions">
+                      {g.editable && (
+                        <OperationButton
+                          actions={['group.edit']}
+                          fields={[{ key: 'members', label: tr('members_fcb848e4'), type: 'users' }]}
+                          initial={{ target: g.name, members: g.members }}
+                          choices={{
+                            members: (data.data?.users ?? [])
+                              .filter((u) => u.category !== 'service')
+                              .map((u) => ({
+                                id: u.username,
+                                label:
+                                  u.username +
+                                  (g.primaryMembers.includes(u.username)
+                                    ? ` · ${tr('accounts.primary')}`
+                                    : ''),
+                                disabled: false,
+                              })),
+                          }}
+                          label={tr('edit_group_members_ad891d65')}
+                          icon={mdiPencilOutline}
+                        />
+                      )}
+                      {g.editable && !g.system && (
+                        <OperationButton
+                          actions={['group.delete']}
+                          fields={[]}
+                          initial={{ target: g.name }}
+                          label={tr('delete_group_05b970e6')}
+                          icon={mdiDeleteOutline}
+                          autoReview
+                        />
+                      )}
                     </div>
-                    <p>{g.members.join(', ') || tr('accounts.noMembers')}</p>
-                    {g.name === 'sudo' && <p className="small muted">{tr('accounts.sudoWarning')}</p>}
-                    {g.system && <span className="small muted">{tr('accounts.systemGroup')}</span>}
-                  </article>
-                ))}
+                  </div>
+                  <p>{g.members.join(', ') || tr('accounts.noMembers')}</p>
+                  {g.name === 'sudo' && <p className="small muted">{tr('accounts.sudoWarning')}</p>}
+                  {g.system && <span className="small muted">{tr('accounts.systemGroup')}</span>}
+                </article>
+              ))}
             </div>
           </Tabs.Content>
         </div>
