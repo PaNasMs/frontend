@@ -453,7 +453,7 @@ export function NotificationPreferences() {
       <section className="surface">
         <h3>{tr('delivery.history')}</h3>
         <p className="muted small">{tr('delivery.testHelp')}</p>
-        <div className="actions">
+        <div className="actions phone-actions">
           {(['email', 'telegram', 'push'] as const).map((c) => (
             <Button
               key={c}
@@ -468,14 +468,14 @@ export function NotificationPreferences() {
         </div>
         {test.error && <Notice error>{errorText(test.error)}</Notice>}
         {retry.error && <Notice error>{errorText(retry.error)}</Notice>}
-        <div className="table-scroll">
-          <table>
+        <div className="table-wrap phone-actions">
+          <table aria-label={tr('delivery.history')}>
             <thead>
               <tr>
-                <th>{tr('delivery.time')}</th>
-                <th>{tr('delivery.channel')}</th>
-                <th>{tr('delivery.status')}</th>
-                <th aria-label={tr('delivery.retry')} />
+                <th scope="col">{tr('delivery.time')}</th>
+                <th scope="col">{tr('delivery.channel')}</th>
+                <th scope="col">{tr('delivery.status')}</th>
+                <th scope="col" aria-label={tr('delivery.retry')} />
               </tr>
             </thead>
             <tbody>
