@@ -1,3 +1,4 @@
+import { ListState } from '../shared/list-state'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { mdiSendOutline, mdiDeleteOutline, mdiRefresh, mdiLinkVariant, mdiLinkVariantOff } from '@mdi/js'
@@ -565,43 +566,51 @@ function TelegramConnection() {
         {linkChanged && <Notice error>{tr('delivery.telegramLinkChanged')}</Notice>}
         {(action.error || data.error) && <Notice error>{errorText(action.error || data.error)}</Notice>}
       </ConfirmDialog>
-      <div className="actions">
-        <span>{data.data?.linked ? data.data.name : tr('delivery.telegramUnlinked')}</span>
-        {data.data?.linked ? (
-          <>
-            <Button
-              type="button"
-              title={tr('delivery.testTelegram')}
-              disabled={!data.data.enabled}
-              onClick={() => test.mutate()}
-            >
-              <Icon path={mdiSendOutline} />
+      {data.isPending ? (
+        <Notice>{tr('delivery.telegramLoading')}</Notice>
+      ) : (
+        <ListState query={data} source={tr('delivery.telegram')} />
+      )}
+      {(data.isSuccess || data.data?.linked) && (
+        <div className="actions">
+          <span>{data.data?.linked ? data.data.name : tr('delivery.telegramUnlinked')}</span>
+          {data.data?.linked ? (
+            <>
+              <Button
+                type="button"
+                title={tr('delivery.testTelegram')}
+                disabled={!data.isSuccess || !data.data.enabled}
+                onClick={() => test.mutate()}
+              >
+                <Icon path={mdiSendOutline} />
+              </Button>
+              <Button
+                type="button"
+                disabled={!data.isSuccess}
+                title={`${tr('delivery.unlinkTelegram')} · ${data.data.name || 'Telegram'}`}
+                onClick={() => {
+                  action.reset()
+                  setUnlink({ name: data.data!.name })
+                }}
+              >
+                <Icon path={mdiLinkVariantOff} />
+              </Button>
+            </>
+          ) : (
+            <Button type="button" disabled={!data.data?.enabled} onClick={() => action.mutate('start')}>
+              <Icon path={mdiLinkVariant} />
+              {tr('delivery.linkTelegram')}
             </Button>
-            <Button
-              type="button"
-              title={`${tr('delivery.unlinkTelegram')} · ${data.data.name || 'Telegram'}`}
-              onClick={() => {
-                action.reset()
-                setUnlink({ name: data.data!.name })
-              }}
-            >
-              <Icon path={mdiLinkVariantOff} />
-            </Button>
-          </>
-        ) : (
-          <Button type="button" disabled={!data.data?.enabled} onClick={() => action.mutate('start')}>
-            <Icon path={mdiLinkVariant} />
-            {tr('delivery.linkTelegram')}
-          </Button>
-        )}
-      </div>
-      {!data.data?.enabled && <p className="muted small">{tr('delivery.enableBotFirst')}</p>}
-      {code && !data.data?.pending.ready && (
+          )}
+        </div>
+      )}
+      {data.isSuccess && !data.data.enabled && <p className="muted small">{tr('delivery.enableBotFirst')}</p>}
+      {data.isSuccess && code && !data.data?.pending.ready && (
         <p>
           {tr('delivery.linkInstructions')} <code className="telegram-link-code">/link {code}</code>
         </p>
       )}
-      {data.data?.pending.ready && (
+      {data.isSuccess && data.data.pending.ready && (
         <div>
           <p>
             {tr('delivery.confirmTelegram')} <strong>{data.data.pending.name}</strong>
@@ -626,8 +635,8 @@ function TelegramConnection() {
           </div>
         </div>
       )}
-      {!unlink && (action.error || test.error || data.error) && (
-        <Notice error>{errorText(action.error || test.error || data.error)}</Notice>
+      {!unlink && (action.error || test.error) && (
+        <Notice error>{errorText(action.error || test.error)}</Notice>
       )}
     </WaitingSurface>
   )

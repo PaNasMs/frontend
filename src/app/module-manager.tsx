@@ -1,3 +1,4 @@
+import { ListState } from '../shared/list-state'
 import { ModuleSources } from './module-sources'
 import { WaitingSurface } from '../shared/ui'
 import { DialogContent } from '../shared/ui'
@@ -152,6 +153,7 @@ export function ModuleManager() {
     }
   }
 
+  const complete = catalog.isSuccess && remote.isSuccess && !remote.data.errors.length
   const installedIds = new Set(catalog.data?.installed.map((m) => m.id))
   const items = [
     ...(catalog.data?.installed ?? []),
@@ -164,7 +166,13 @@ export function ModuleManager() {
   const selected = items.find((item) => item.id === moduleId)
   const downloadAction = (module: InstalledModule) => {
     const release = remote.data?.available.find((m) => m.id === module.id)
-    if (!release || (installedIds.has(module.id) && !release.updateAvailable)) return null
+    if (
+      !catalog.isSuccess ||
+      !remote.isSuccess ||
+      !release ||
+      (installedIds.has(module.id) && !release.updateAvailable)
+    )
+      return null
     const label =
       release.reason ||
       tr(installedIds.has(module.id) ? 'modules.catalogUpdate' : 'modules.catalogInstall', {
@@ -184,7 +192,7 @@ export function ModuleManager() {
   const actions = (module: InstalledModule) => (
     <div className="actions module-card-actions" aria-label={tr('actions_908fd05d', { v0: module.title })}>
       {downloadAction(module)}
-      {installedIds.has(module.id) && (
+      {catalog.isSuccess && installedIds.has(module.id) && (
         <>
           <Button
             disabled={busy || (module.enabled && module.requiredBy.length > 0)}
@@ -302,37 +310,33 @@ export function ModuleManager() {
           }}
         />
       </div>
-      {(error || catalog.error) && <Notice error>{error || catalog.error?.message}</Notice>}
-      {remote.error && (
-        <Notice error>
-          {tr('modules.catalogError')} {remote.error.message}
-        </Notice>
-      )}
+      {error && <Notice error>{error}</Notice>}
+      <ListState query={catalog} source={tr('modules.inventory')} />
+      <ListState
+        query={remote}
+        source={tr('modules.catalogSource')}
+        problem={remote.data?.errors.length ? tr('modules.incomplete') : undefined}
+      />
       {remote.data?.errors.map((item) => (
-        <Notice error key={item.repository}>
+        <p key={item.repository}>
           {item.repository}: {item.error}
-        </Notice>
+        </p>
       ))}
-      {remote.isPending && <p className="muted">{tr('modules.catalogLoading')}</p>}
-
-      {catalog.isPending && <p className="muted">{tr('loading_modules_d860b4ba')}</p>}
-      {moduleId && catalog.data && !remote.isPending && !selected && (
+      {moduleId && complete && !selected && (
         <Notice>
           {tr('module_is_not_installed_b883bd98') + ' '}
           <Link to={listPath}>{tr('all_modules_b2eb576f')}</Link>
         </Notice>
       )}
-      {!moduleId && !remote.isPending && items.length === 0 && (
+      {!moduleId && complete && items.length === 0 && (
         <div className="surface module-empty">
           <h2>{tr('no_additional_modules_yet_60915ff0')}</h2>
           <p className="muted">{tr('upload_an_archive_using_the_button_above_99230b8c')}</p>
         </div>
       )}
-      {!moduleId &&
-        !catalog.isPending &&
-        !remote.isPending &&
-        items.length > 0 &&
-        visibleItems.length === 0 && <p className="muted">{tr('modules.filterEmpty')}</p>}
+      {!moduleId && complete && items.length > 0 && visibleItems.length === 0 && (
+        <p className="muted">{tr('modules.filterEmpty')}</p>
+      )}
       {!moduleId && (
         <div className="module-list module-catalog">
           {visibleItems.map((module) => (
@@ -382,7 +386,9 @@ export function ModuleManager() {
                       ? module.enabled
                         ? 'enabled_12b6f103'
                         : 'disabled_c9467860'
-                      : 'ui.notInstalled',
+                      : catalog.isSuccess
+                        ? 'ui.notInstalled'
+                        : 'modules.unknown',
                   )}
                 </span>
                 {actions(module)}
