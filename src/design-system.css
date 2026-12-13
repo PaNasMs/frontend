@@ -721,8 +721,20 @@ td {
   border-radius: var(--radius-sm);
   font-size: 0.8125rem;
 }
-.wifi-labeled-control .wifi-radio-switch {
-  flex-shrink: 0;
+.wifi-radio-switch {
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.wifi-radio-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.wifi-radio-switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .diagnostic-details {
   padding: 16px;
