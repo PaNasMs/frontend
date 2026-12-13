@@ -2964,5 +2964,18 @@
   "os.schedule": "Налаштувати розклад",
   "os.hour": "Щоденна перевірка (час NAS)",
   "os.manual": "Лише вручну",
-  "os.all": "Установити всі оновлення ОС"
+  "os.all": "Установити всі оновлення ОС",
+  "events.title": "Зовнішні сповіщення за категоріями",
+  "events.help": "Зніміть позначку, щоб події категорії залишалися лише в панелі. Це стосується й критичних попереджень.",
+  "events.system": "Система й охолодження",
+  "events.storage": "Сховище та RAID",
+  "events.modules": "Модулі",
+  "events.updates": "Оновлення ОС та PaNasMs",
+  "events.accounts": "Облікові записи й доступ",
+  "events.network": "Мережа",
+  "events.tasks": "Інші завдання",
+  "events.moduleFailed": "Збій служби модуля ({{name}})",
+  "events.raidFailed": "Деградація RAID-масиву ({{name}})",
+  "events.aptFailed": "Помилка перевірки пакетів ОС",
+  "events.resolved": "Усунено · {{message}}"
 }

@@ -14,6 +14,7 @@ type Config = components['schemas']['NotificationConfig']
 type Settings = components['schemas']['NotificationSettings']
 type Preferences = components['schemas']['NotificationPreferences']
 type Profile = components['schemas']['NotificationProfile']
+const categories = ['system', 'storage', 'modules', 'updates', 'accounts', 'network', 'tasks'] as const
 const levels = ['info', 'warning', 'error', 'critical'] as const
 const defaults: Preferences = {
   enabled: false,
@@ -401,6 +402,22 @@ export function NotificationPreferences() {
                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
               />
             </label>
+            <h3>{tr('events.title')}</h3>
+            <p className="muted small">{tr('events.help')}</p>
+            {categories.map((category) => (
+              <label key={category} className="external-toggle">
+                <input
+                  type="checkbox"
+                  checked={!draft.muted?.includes(category)}
+                  onChange={(e) => {
+                    const muted = (draft.muted ?? []).filter((k) => k !== category)
+                    if (!e.target.checked) muted.push(category)
+                    setDraft({ ...draft, muted: muted.length ? muted : undefined })
+                  }}
+                />
+                {tr('events.' + category)}
+              </label>
+            ))}
             <h3>{tr('delivery.routing')}</h3>
             <p className="muted small">{tr('delivery.routingHelp')}</p>
             {levels.map((level) => (

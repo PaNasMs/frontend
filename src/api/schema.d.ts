@@ -1733,6 +1733,7 @@ export interface components {
             tokenConfigured: boolean;
         };
         NotificationPreferences: {
+            muted?: ("system" | "storage" | "modules" | "updates" | "accounts" | "network" | "tasks")[];
             enabled: boolean;
             email: string;
             chatId: string;

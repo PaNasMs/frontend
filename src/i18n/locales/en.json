@@ -2964,5 +2964,18 @@
   "os.schedule": "Schedule checks",
   "os.hour": "Daily check (NAS time)",
   "os.manual": "Manual only",
-  "os.all": "Install all OS updates"
+  "os.all": "Install all OS updates",
+  "events.title": "External notifications by category",
+  "events.help": "Clear a category to keep its events in the panel only. This includes critical alerts.",
+  "events.system": "System and cooling",
+  "events.storage": "Storage and RAID",
+  "events.modules": "Modules",
+  "events.updates": "OS and PaNasMs updates",
+  "events.accounts": "Accounts and access",
+  "events.network": "Network",
+  "events.tasks": "Other tasks",
+  "events.moduleFailed": "Module service failed ({{name}})",
+  "events.raidFailed": "Degraded RAID array ({{name}})",
+  "events.aptFailed": "OS package check failed",
+  "events.resolved": "Resolved · {{message}}"
 }
