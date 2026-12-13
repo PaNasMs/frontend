@@ -440,7 +440,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description Core views: job, jobs, accounts, account-details, account-sessions, homes, homes-check, sharing, share-folders, home-folders, data-folders, mount-folders, modules, module-sources, module-catalog, hostname, web-access, system-updates, network, storage-options, raid-candidates, smart, services, journal, updates, nfs, power. Additional module queries require an enabled module. */
+                    /** @description Core views: job, jobs, accounts, account-details, account-sessions, homes, homes-check, sharing, share-folders, home-folders, data-folders, mount-folders, modules, module-sources, module-catalog, hostname, web-access, machine-settings, system-updates, network, storage-options, raid-candidates, smart, services, journal, updates, nfs, power. Additional module queries require an enabled module. */
                     view: string;
                     target?: string;
                 };
@@ -2864,6 +2864,24 @@ export interface components {
                 port: number;
                 /** @enum {string} */
                 scheme: "http" | "https";
+            };
+            "machine-settings"?: {
+                now: string;
+                zone: string;
+                zones: string[];
+                ntp: boolean;
+                canNtp: boolean;
+                synced: boolean;
+                ssh: string;
+                boot: string;
+                socket: boolean;
+                certificate: {
+                    enabled: boolean;
+                    renewable: boolean;
+                    subject: string;
+                    expires: string;
+                    fingerprint: string;
+                };
             };
             "web-access"?: components["schemas"]["WebAccess"];
             "system-updates"?: components["schemas"]["SystemUpdates"];
