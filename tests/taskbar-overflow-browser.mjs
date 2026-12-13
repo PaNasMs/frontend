@@ -229,7 +229,69 @@ async function verifyPinOverflow(page, lang, width) {
   }).toPass({ timeout: 5000 })
 }
 
+async function checkMoveCommands(lang, theme, surface) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 800 }, hasTouch: true })
+  await openFixture(page, { lang, theme, surface })
+  const initial = await page.evaluate(() => window.__taskbarFixture.preferences)
+  const menu = page.locator('.app-context-menu')
+  const commands = menu.getByRole('menuitem')
+  const pin = (id) => page.locator('[data-app-id="' + id + '"]')
+  await pin('users').press('Shift+F10')
+  await expect(commands).toHaveCount(2)
+  await expect(commands.first()).toBeDisabled()
+  await expect(commands.last()).toContainText(await pin('storage').getAttribute('aria-label'))
+  await page.keyboard.press('ArrowUp')
+  await expect(commands.last()).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await fixtureWrites(page)).length).toBe(1)
+  await expect(pin('users')).toBeFocused()
+  const desktop = ['storage', 'users', ...initial.taskbar.slice(2)]
+  assert.deepEqual((await fixtureWrites(page))[0].taskbar, desktop)
+  assert.deepEqual((await fixtureWrites(page))[0].taskbarMobile, initial.taskbarMobile)
+  await page.setViewportSize({ width: 320, height: 680 })
+  const launcher = page.locator('.phone-taskbar .app-launcher')
+  await launcher.tap()
+  await page.locator('.launcher-entry:has(a[href="/gamma"]) button').tap()
+  await expect(commands.last()).toBeDisabled()
+  await expect(commands.first()).toContainText(lang === 'en' ? 'Beta' : 'Бета')
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  await commands.first().tap()
+  await expect.poll(async () => (await fixtureWrites(page)).length).toBe(2)
+  await expect(pin('gamma')).toBeFocused()
+  const saved = (await fixtureWrites(page))[1]
+  assert.deepEqual(saved.taskbar, desktop)
+  assert.deepEqual(saved.taskbarMobile, ['alpha', 'gamma', 'beta'])
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await expect(page.locator('.pinned-applications > a').first()).toHaveAttribute('data-app-id', 'storage')
+  await page.close()
+}
+
 try {
+  for (const lang of languages)
+    for (const theme of themes) for (const surface of surfaces) await checkMoveCommands(lang, theme, surface)
+  {
+    const page = await browser.newPage({ viewport: { width: 640, height: 380 } })
+    await openFixture(page)
+    const source = page.locator('.pinned-applications > a').last()
+    const id = await source.getAttribute('data-app-id')
+    const after = page.locator('.app-context-menu').getByRole('menuitem').last()
+    await page.evaluate(() => {
+      window.__taskbarFixture.rejectPreferenceWrite = true
+    })
+    await source.click({ button: 'right' })
+    await after.click()
+    await expect(page.getByRole('alert')).toContainText('Order rejected')
+    await expect(source).toBeFocused()
+    await expect(source).toHaveAttribute('data-app-id', id)
+    assert.deepEqual(await fixtureWrites(page), [])
+    await source.click({ button: 'right' })
+    await after.click()
+    await expect(page.locator('.pinned-overflow-menu [data-app-id="' + id + '"]')).toBeFocused()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    assert.equal((await fixtureWrites(page)).length, 1)
+    await page.close()
+  }
+  console.log('Taskbar move commands passed')
   for (const pins of [0, 1, 3, 8]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
     const url = new URL(fixtureURL())

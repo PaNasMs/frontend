@@ -26,6 +26,8 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
   const pins = useRef<HTMLElement>(null)
   const overflowTrigger = useRef<HTMLButtonElement>(null)
   const overflowPanel = useRef<HTMLElement>(null)
+  const [moveFocus, setMoveFocus] = useState<{ id: string; focused: Element | null } | null>(null)
+  const movedOverflowPin = useRef<string | null>(null)
   const resizeFocus = useRef<string | null>(null)
   const [context, setContext] = useState<{
     id: string
@@ -58,6 +60,9 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
   const mode = screen()
   const desktop = prefs.data?.desktopLayouts?.[mode] ?? defaults(columns(mode))
   const app = applications.find((a) => a.id === context?.id)
+  const pinIndex = app ? ids.indexOf(app.id) : -1
+  const previous = applications.find((a) => a.id === ids[pinIndex - 1])
+  const following = applications.find((a) => a.id === ids[pinIndex + 1])
   useEffect(() => {
     setOpen(false)
     setOverflowOpen(false)
@@ -87,8 +92,22 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
       document.removeEventListener('keydown', escape)
     }
   }, [])
-  useEffect(() => {
-    popup.current?.querySelector<HTMLButtonElement>('button')?.focus()
+  useLayoutEffect(() => {
+    const menu = popup.current
+    if (!context || !menu) return
+    const position = () => {
+      menu.style.left = Math.max(8, Math.min(context.x, innerWidth - menu.offsetWidth - 8)) + 'px'
+      menu.style.top = Math.max(8, Math.min(context.y, innerHeight - menu.offsetHeight - 8)) + 'px'
+    }
+    position()
+    menu.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+    const observer = new ResizeObserver(position)
+    observer.observe(menu)
+    window.addEventListener('resize', position)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+    }
   }, [context])
   useEffect(() => {
     const close = (event: Event) => {
@@ -106,7 +125,12 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
       window.dispatchEvent(new CustomEvent('panasms:popover', { detail: root.current }))
   }, [open, overflowOpen])
   useEffect(() => {
-    if (overflowOpen) overflowPanel.current?.querySelector<HTMLAnchorElement>('a')?.focus()
+    if (!overflowOpen) return
+    const moved = movedOverflowPin.current
+    movedOverflowPin.current = null
+    const links = Array.from(overflowPanel.current?.querySelectorAll('a') ?? [])
+    const target = links.find((link) => link.dataset.appId === moved) ?? links[0]
+    target?.focus()
   }, [overflowOpen])
   useLayoutEffect(() => {
     if (!open && !overflowOpen) return
@@ -183,12 +207,33 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
     suppressClick.current = false
   }
   function showContext(id: string, x: number, y: number) {
-    setContext({
-      id,
-      x: Math.max(8, Math.min(x, innerWidth - 270)),
-      y: Math.max(8, Math.min(y, innerHeight - 145)),
+    setContext({ id, x, y })
+  }
+  function movePin(id: string, target: string) {
+    if (save.isPending) return
+    const focused = document.activeElement
+    setContext(null)
+    setOpen(false)
+    save.mutate((p) => ({ ...p, [key]: reorder(p[key] ?? ids, id, target) }), {
+      onSettled: () => setMoveFocus({ id, focused }),
     })
   }
+  useLayoutEffect(() => {
+    if (!moveFocus || save.isPending) return
+    setMoveFocus(null)
+    const active = document.activeElement
+    if (active && active !== document.body && active !== moveFocus.focused) return
+    const link = Array.from(root.current?.querySelectorAll<HTMLAnchorElement>('[data-app-id]') ?? []).find(
+      (item) => item.dataset.appId === moveFocus.id,
+    )
+    if (link) {
+      if (pins.current?.contains(link)) setOverflowOpen(false)
+      link.focus()
+    } else if (overflowTrigger.current) {
+      movedOverflowPin.current = moveFocus.id
+      setOverflowOpen(true)
+    } else trigger.current?.focus()
+  }, [moveFocus, save.isPending])
   function renderPin(id: string, inOverflow = false) {
     const a = applications.find((a) => a.id === id)!
     return (
@@ -246,30 +291,15 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
           showContext(id, e.clientX, e.clientY)
         }}
         onKeyDown={(e) => {
+          if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+            e.preventDefault()
+            const rect = e.currentTarget.getBoundingClientRect()
+            showContext(id, rect.left, rect.bottom)
+          }
           if (e.altKey && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault()
-            const at = ids.indexOf(id),
-              next = at + (e.key === 'ArrowLeft' ? -1 : 1)
-            if (next < 0 || next >= ids.length) return
-            const focusedPin = e.currentTarget
-            save.mutate(
-              (p) => {
-                const order = [...(p[key] ?? ids)]
-                ;[order[at], order[next]] = [order[next], order[at]]
-                return { ...p, [key]: order }
-              },
-              {
-                onSuccess: () =>
-                  requestAnimationFrame(() => {
-                    const active = document.activeElement
-                    if (active && active !== document.body && active !== focusedPin) return
-                    const link = Array.from(
-                      root.current?.querySelectorAll<HTMLAnchorElement>('[data-app-id]') ?? [],
-                    ).find((item) => item.dataset.appId === id)
-                    ;(link ?? overflowTrigger.current ?? trigger.current)?.focus()
-                  }),
-              },
-            )
+            const target = ids[ids.indexOf(id) + (e.key === 'ArrowLeft' ? -1 : 1)]
+            if (target) movePin(id, target)
           }
         }}
       >
@@ -410,7 +440,9 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
             onKeyDown={(e) => {
               if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
                 e.preventDefault()
-                const buttons = Array.from(popup.current!.querySelectorAll('button'))
+                const buttons = Array.from(
+                  popup.current!.querySelectorAll<HTMLButtonElement>('button:enabled'),
+                )
                 const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
                 buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus()
               }
@@ -448,6 +480,24 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
               </span>
               {tr('show_on_desktop_3934aab8')}
             </button>
+            {pinIndex >= 0 && (
+              <>
+                <button
+                  role="menuitem"
+                  disabled={!previous || save.isPending}
+                  onClick={() => previous && movePin(app.id, previous.id)}
+                >
+                  {previous ? tr('ui.pinBefore', { v0: previous.title }) : tr('ui.pinFirst')}
+                </button>
+                <button
+                  role="menuitem"
+                  disabled={!following || save.isPending}
+                  onClick={() => following && movePin(app.id, following.id)}
+                >
+                  {following ? tr('ui.pinAfter', { v0: following.title }) : tr('ui.pinLast')}
+                </button>
+              </>
+            )}
           </div>,
           document.body,
         )}

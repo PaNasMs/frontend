@@ -220,6 +220,16 @@ b {
   -webkit-backdrop-filter: var(--glass);
   backdrop-filter: var(--glass);
 }
+.app-context-menu {
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.app-context-menu button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
 .profile-dropdown :is(a, button),
 .app-context-menu button,
 .file-context-menu :is(a, button),
