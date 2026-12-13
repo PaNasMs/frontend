@@ -12,7 +12,8 @@ async function check(language, theme, text) {
   const page = await browser.newPage({ viewport: { width: 320, height: 840 } })
   let history = [],
     muted = []
-  let attempts = 0
+  let attempts = 0,
+    pushRequests = 0
   const created = 1780000000
   const deliveryRows = [
     { id: 3, channel: 'push', status: 'failed', error: 'delivery.pushFailed', created },
@@ -24,6 +25,10 @@ async function check(language, theme, text) {
     const req = route.request()
     const url = new URL(req.url())
     const key = url.searchParams.get('view') ?? url.pathname.split('/').pop()
+    if (key === 'notification-push') {
+      pushRequests++
+      return route.fulfill({ status: 409, json: { error: 'delivery.sharedBrowser' } })
+    }
     if (key === 'notification-profile' && req.method() === 'PUT') {
       const body = req.postDataJSON()
       assert.deepEqual(body.routes, { info: [], warning: [], error: ['email'], critical: ['telegram'] })
@@ -74,6 +79,16 @@ async function check(language, theme, text) {
   )
   await page.goto(origin + '/profile/notifications')
   await expect(page.getByText(text['delivery.empty'], { exact: true })).toBeVisible()
+  const enable = page.getByRole('button', { name: text['delivery.enableBrowser'], exact: true })
+  if (await page.evaluate(() => window.isSecureContext)) {
+    await page.context().grantPermissions([], { origin })
+    await enable.click()
+    await expect(page.getByText(text['delivery.pushDenied'], { exact: true })).toBeVisible()
+    assert.equal(pushRequests, 0)
+  } else {
+    await expect(enable).toBeDisabled()
+    await expect(page.getByText(text['delivery.https'], { exact: true })).toBeVisible()
+  }
   const modules = page.getByRole('checkbox', { name: text['events.modules'], exact: true })
   await expect(modules).toBeChecked()
   await modules.focus()

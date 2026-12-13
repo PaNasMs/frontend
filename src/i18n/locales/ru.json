@@ -2977,5 +2977,6 @@
   "events.moduleFailed": "Сбой службы модуля ({{name}})",
   "events.raidFailed": "Деградация RAID-массива ({{name}})",
   "events.aptFailed": "Ошибка проверки пакетов ОС",
-  "events.resolved": "Устранено · {{message}}"
+  "events.resolved": "Устранено · {{message}}",
+  "delivery.sharedBrowser": "Эта подписка недоступна для данной учётной записи. Используйте отдельный профиль браузера."
 }
