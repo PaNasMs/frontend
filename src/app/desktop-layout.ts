@@ -95,10 +95,10 @@ export function toggleShortcut(layouts: Record<string, Tile[]> | undefined, id: 
   }
   return { ...layouts, [mode]: all }
 }
-export function reorder(ids: string[], source: string, target: string) {
+export function reorder(ids: string[], source: string, target: string, placement?: 'before' | 'after') {
   const result = ids.filter((id) => id !== source)
-  const at = ids.indexOf(target)
-  if (!ids.includes(source) || at < 0) return ids
+  if (!ids.includes(source) || !result.includes(target)) return ids
+  const at = placement ? result.indexOf(target) + (placement === 'after' ? 1 : 0) : ids.indexOf(target)
   result.splice(at, 0, source)
   return result
 }

@@ -27,6 +27,17 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
   const overflowTrigger = useRef<HTMLButtonElement>(null)
   const overflowPanel = useRef<HTMLElement>(null)
   const [moveFocus, setMoveFocus] = useState<{ id: string; focused: Element | null } | null>(null)
+  const pendingPin = useRef<string | null>(null)
+  const automaticFocus = useRef(false)
+  const [showSaving, setShowSaving] = useState(false)
+  useEffect(() => {
+    if (!save.isPending) {
+      setShowSaving(false)
+      return
+    }
+    const timer = setTimeout(() => setShowSaving(true), 300)
+    return () => clearTimeout(timer)
+  }, [save.isPending])
   const movedOverflowPin = useRef<string | null>(null)
   const resizeFocus = useRef<string | null>(null)
   const [context, setContext] = useState<{
@@ -130,7 +141,9 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
     movedOverflowPin.current = null
     const links = Array.from(overflowPanel.current?.querySelectorAll('a') ?? [])
     const target = links.find((link) => link.dataset.appId === moved) ?? links[0]
+    automaticFocus.current = true
     target?.focus()
+    automaticFocus.current = false
   }, [overflowOpen])
   useLayoutEffect(() => {
     if (!open && !overflowOpen) return
@@ -209,13 +222,17 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
   function showContext(id: string, x: number, y: number) {
     setContext({ id, x, y })
   }
-  function movePin(id: string, target: string) {
+  function movePin(id: string, target: string, placement: 'before' | 'after') {
     if (save.isPending) return
     const focused = document.activeElement
+    pendingPin.current = id
     setContext(null)
     setOpen(false)
-    save.mutate((p) => ({ ...p, [key]: reorder(p[key] ?? ids, id, target) }), {
-      onSettled: () => setMoveFocus({ id, focused }),
+    save.mutate((p) => ({ ...p, [key]: reorder(p[key] ?? ids, id, target, placement) }), {
+      onSettled: () => {
+        setMoveFocus({ id: pendingPin.current ?? id, focused })
+        pendingPin.current = null
+      },
     })
   }
   useLayoutEffect(() => {
@@ -244,6 +261,9 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
         aria-label={a.title}
         className={over === id ? (ids.indexOf(dragged) < ids.indexOf(id) ? 'drop-after' : 'drop-before') : ''}
         data-app-id={id}
+        onFocus={() => {
+          if (pendingPin.current && !automaticFocus.current) pendingPin.current = id
+        }}
         draggable={false}
         onPointerDown={(e) => {
           if (inOverflow || e.button !== 0 || save.isPending) return
@@ -299,7 +319,7 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
           if (e.altKey && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault()
             const target = ids[ids.indexOf(id) + (e.key === 'ArrowLeft' ? -1 : 1)]
-            if (target) movePin(id, target)
+            if (target) movePin(id, target, e.key === 'ArrowLeft' ? 'before' : 'after')
           }
         }}
       >
@@ -337,6 +357,7 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
       </NavLink>
       <nav
         ref={pins}
+        aria-busy={save.isPending}
         className="pinned-applications"
         aria-label={tr('pinned_applications_ea84a502')}
         style={
@@ -423,6 +444,11 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
           <p>{tr(phone ? 'ui.pinHintPhone' : 'ui.pinHintComputer')}</p>
         </section>
       )}
+      {save.isPending && showSaving && (
+        <div className="pin-saving" role="status">
+          {tr('ui.pinSaving')}
+        </div>
+      )}
       {save.error && (
         <div className="app-save-error" role="alert">
           {save.error.message}
@@ -485,14 +511,14 @@ export function ApplicationBar({ phone = false }: { phone?: boolean }) {
                 <button
                   role="menuitem"
                   disabled={!previous || save.isPending}
-                  onClick={() => previous && movePin(app.id, previous.id)}
+                  onClick={() => previous && movePin(app.id, previous.id, 'before')}
                 >
                   {previous ? tr('ui.pinBefore', { v0: previous.title }) : tr('ui.pinFirst')}
                 </button>
                 <button
                   role="menuitem"
                   disabled={!following || save.isPending}
-                  onClick={() => following && movePin(app.id, following.id)}
+                  onClick={() => following && movePin(app.id, following.id, 'after')}
                 >
                   {following ? tr('ui.pinAfter', { v0: following.title }) : tr('ui.pinLast')}
                 </button>

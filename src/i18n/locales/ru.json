@@ -2362,6 +2362,7 @@
   "ui.sections": "Разделы",
   "ui.allSections": "Все разделы",
   "ui.pinnedSections": "Закреплённые разделы",
+  "ui.pinSaving": "Сохранение панели задач…",
   "ui.pinBefore": "Переместить перед «{{v0}}»",
   "ui.pinAfter": "Переместить после «{{v0}}»",
   "ui.pinFirst": "Уже в начале",

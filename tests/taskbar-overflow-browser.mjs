@@ -291,6 +291,44 @@ try {
     assert.equal((await fixtureWrites(page)).length, 1)
     await page.close()
   }
+  // A second tab already made the requested move before the preferences GET.
+  {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 800 } })
+    await openFixture(page)
+    await page.locator('[data-app-id="users"]').press('Shift+F10')
+    await page.evaluate(() => {
+      const fixture = window.__taskbarFixture
+      fixture.preferences = {
+        ...fixture.preferences,
+        taskbar: ['storage', 'users', ...fixture.preferences.taskbar.slice(2)],
+      }
+    })
+    await page.locator('.app-context-menu').getByRole('menuitem').last().click()
+    await expect.poll(async () => (await fixtureWrites(page)).length).toBe(1)
+    assert.deepEqual((await fixtureWrites(page))[0].taskbar.slice(0, 2), ['storage', 'users'])
+    await page.close()
+  }
+  // Focus the overflow item that will enter the row before the write completes.
+  {
+    const page = await browser.newPage({ viewport: { width: 640, height: 800 } })
+    await openFixture(page)
+    await page.evaluate(() => {
+      window.__taskbarFixture.holdPreferenceWrites = true
+    })
+    await page.locator('.pinned-applications > a').last().press('Alt+ArrowRight')
+    await expect(page.locator('.pin-saving')).toBeInViewport()
+    await page.locator('.pinned-overflow-trigger').click()
+    const first = page.locator('.pinned-overflow-menu a').first()
+    await expect(first).toBeFocused()
+    const id = await first.getAttribute('data-app-id')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(first).toBeFocused()
+    await page.evaluate(() => window.__taskbarFixture.releasePreferenceWrite())
+    await expect(page.locator('.pin-saving')).toBeHidden()
+    await expect(page.locator('.pinned-applications > a[data-app-id="' + id + '"]')).toBeFocused()
+    await page.close()
+  }
   console.log('Taskbar move commands passed')
   for (const pins of [0, 1, 3, 8]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
