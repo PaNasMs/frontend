@@ -30,6 +30,13 @@ async function check(language, theme, text) {
   }
   const actions = [],
     ids = []
+  const updates = {
+    schedule: 'manual',
+    securityCount: 1,
+    rebootRequired: true,
+    packages: ['Inst test'],
+    packageDetails: [{ name: 'test', security: true }],
+  }
   let failure = ''
   await page.routeWebSocket('**/api/v1/**', () => {})
   await page.route('**/api/v1/**', async (route) => {
@@ -40,7 +47,8 @@ async function check(language, theme, text) {
     if (key === 'run') {
       ids.push(route.request().postDataJSON().id)
       if (failure === 'lost') return route.abort()
-      const { action } = route.request().postDataJSON()
+      const { action, params } = route.request().postDataJSON()
+      if (action === 'updates.policy') updates.schedule = params.schedule
       actions.push(action)
       if (action === 'system.ntp') settings.ntp = false
     }
@@ -52,7 +60,8 @@ async function check(language, theme, text) {
       notifications: [],
       storage: { devices: [], mounts: [], arrays: [] },
       'machine-settings': settings,
-      plan: { fingerprint: 'f', confirmation: 'no' },
+      updates,
+      plan: { target: '03:00', details: ['03:00'], fingerprint: 'f', confirmation: 'no' },
       run: { id: 'job' },
       jobs: actions.length ? [{ id: 'job', status: 'succeeded' }] : [],
     }
@@ -90,6 +99,20 @@ async function check(language, theme, text) {
   await expect(page.locator('input[type=datetime-local]')).toBeVisible()
   expect(actions).toEqual(['system.ntp'])
   expect(ids).toEqual([ids[0], ids[0]])
+  await page.goto(origin + '/system/updates')
+  await expect(page.locator('td').filter({ hasText: text['os.security'] })).toBeVisible()
+  await page.getByRole('button', { name: text['os.schedule'] }).click()
+  await modal.getByRole('combobox').selectOption('03:00')
+  await modal.getByRole('button', { name: text.continue_3f75368a }).click()
+  await modal.getByRole('button', { name: text['os.schedule'] }).click()
+  await expect(modal).toBeHidden()
+  await expect(page.getByText(text['os.hour'] + ' · 03:00')).toBeVisible()
+  await page.locator('details:has(.power-menu-divider) > summary:visible').first().click()
+  await page.getByRole('button', { name: text['power.reboot'], exact: true }).click()
+  await expect(modal).toContainText(text['power.confirm.reboot'])
+  await page.keyboard.press('Escape')
+  await expect(modal).toBeHidden()
+  expect(actions).toEqual(['system.ntp', 'updates.policy'])
   await page.close()
   console.log('PASS', language, theme)
 }

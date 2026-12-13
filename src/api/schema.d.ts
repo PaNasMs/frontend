@@ -2500,8 +2500,11 @@ export interface components {
             }[];
         };
         PackageUpdates: {
+            schedule?: string;
+            securityCount?: number;
             packages: string[];
             packageDetails: {
+                security?: boolean;
                 name: string;
                 installed: string;
                 available: string;

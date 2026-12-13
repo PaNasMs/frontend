@@ -2956,5 +2956,13 @@
   "machine.expires": "Valid until {{date}}",
   "machine.renew": "Renew certificate",
   "machine.trust": "The certificate fingerprint will change. Verify the new fingerprint before reconnecting.",
-  "machine.saved": "Setting applied"
+  "machine.saved": "Setting applied",
+  "os.title": "OS security updates",
+  "os.security": "Security",
+  "os.count": "Packages from security repositories: {{count}}",
+  "os.policy": "PaNasMs only refreshes OS package lists on schedule. Install packages manually and confirm any restart separately in the power menu.",
+  "os.schedule": "Schedule checks",
+  "os.hour": "Daily check (NAS time)",
+  "os.manual": "Manual only",
+  "os.all": "Install all OS updates"
 }

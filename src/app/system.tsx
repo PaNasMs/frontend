@@ -84,18 +84,7 @@ export function SystemPage() {
   })
   const updates = useQuery({
     queryKey: ['updates'],
-    queryFn: () =>
-      managed<{
-        packages: string[]
-        packageDetails?: {
-          name: string
-          installed: string
-          available: string
-          source: string
-          action: string
-        }[]
-        rebootRequired: boolean
-      }>('updates'),
+    queryFn: () => managed('updates'),
     enabled: tab === 'updates',
   })
   return (
@@ -264,17 +253,40 @@ export function SystemPage() {
           </div>
         </Tabs.Content>
         <Tabs.Content value="updates">
+          <h2>{tr('os.title')}</h2>
+          <p>{tr('os.policy')}</p>
+          {updates.data?.schedule && (
+            <>
+              <p>{tr('os.count', { count: String(updates.data.securityCount ?? 0) })}</p>
+              <p>
+                {tr('os.hour')} ·{' '}
+                {updates.data.schedule === 'manual' ? tr('os.manual') : updates.data.schedule}
+              </p>
+              <OperationButton
+                actions={['updates.policy']}
+                label={tr('os.schedule')}
+                initial={{ schedule: updates.data.schedule }}
+                disabled={updates.isError || updates.isFetching}
+                choices={{
+                  schedule: [
+                    { id: 'manual', label: tr('os.manual') },
+                    ...Array.from({ length: 24 }, (_, i) => {
+                      const id = String(i).padStart(2, '0') + ':00'
+                      return { id, label: id }
+                    }),
+                  ],
+                }}
+                onDone={() => void updates.refetch()}
+              />
+            </>
+          )}
           <div className="actions filter-bar">
             <OperationButton
               icon={mdiRefresh}
               label={tr('check_for_updates_fa7bfc55')}
               actions={['updates.refresh']}
             />
-            <OperationButton
-              icon={mdiDownload}
-              label={tr('install_updates_0eda9206')}
-              actions={['updates.install']}
-            />
+            <OperationButton icon={mdiDownload} label={tr('os.all')} actions={['updates.install']} />
           </div>
           {updates.error && <Notice error>{updates.error.message}</Notice>}
           {updates.data?.rebootRequired && (
@@ -297,6 +309,7 @@ export function SystemPage() {
                     <tr key={p.name}>
                       <td>
                         <strong>{p.name}</strong>
+                        {p.security && <span> · {tr('os.security')}</span>}
                       </td>
                       <td>{p.installed || '—'}</td>
                       <td>{p.available || '—'}</td>
