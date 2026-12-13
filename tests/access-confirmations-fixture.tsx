@@ -193,6 +193,11 @@ window.fetch = async (input, init) => {
   if (url.pathname === '/api/v1/preferences' && method === 'GET')
     return Response.json({ language: lang, theme: 'light' })
 
+  if (method === 'GET' && ['/api/v1/avatar', '/api/v1/wallpaper'].includes(url.pathname))
+    return Response.json({ version: '' })
+  if (url.pathname === '/api/v1/users' && method === 'GET')
+    return Response.json({ groups: [{ name: 'users', gid: '100' }], shells: ['/bin/bash'], users: [profile] })
+
   if (url.pathname === '/api/v1/profile') {
     if (method === 'GET') return Response.json({ ...profile, keys: structuredClone(fixture.keys) })
     fixture.writes.push({ path: url.pathname, method, body })
@@ -226,6 +231,8 @@ window.fetch = async (input, init) => {
 
   if (url.pathname === '/api/v1/manage') {
     const view = url.searchParams.get('view')
+    if (method === 'GET' && view === 'account-details')
+      return Response.json({ ...profile, category: 'user', primaryGroup: 'users', shell: '/bin/bash', keys })
     if (method === 'GET' && view === 'account-sessions')
       return Response.json(structuredClone(fixture.sshSessions))
     if (method === 'GET' && view === 'jobs') return Response.json([])
@@ -311,10 +318,19 @@ window.fetch = async (input, init) => {
   return Response.json({ error: 'Unexpected fixture view' }, { status: 404 })
 }
 
+const { Users } = await import('../src/app/users')
 const { ProfilePage } = await import('../src/app/profile')
 const initialPath = query.get('path') ?? '/profile/security'
 const router = createMemoryRouter(
   [
+    {
+      path: '/users/*',
+      element: (
+        <DirtyFormsProvider>
+          <Users />
+        </DirtyFormsProvider>
+      ),
+    },
     {
       path: '/profile/*',
       element: (

@@ -51,7 +51,7 @@ export function WallpaperSettings() {
           e.target.value = ''
         }}
       />
-      <div className="actions">
+      <div className="actions phone-actions">
         <Button
           title={tr('upload_wallpaper_jpeg_or_png_up_to_8_mib_applied_i_b442ce4b')}
           aria-label={tr('upload_image_00a1df08')}

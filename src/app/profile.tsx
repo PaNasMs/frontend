@@ -283,7 +283,7 @@ export function ProfilePage() {
                 </Button>
               </form>
             </section>
-            <section className="surface" hidden={section !== 'security'}>
+            <section className="surface phone-actions" hidden={section !== 'security'}>
               <h2>{tr('change_password_da6a620b')}</h2>
               <form
                 onSubmit={(e) => {
@@ -325,7 +325,7 @@ export function ProfilePage() {
                 </Button>
               </form>
             </section>
-            <section className="surface profile-keys" hidden={section !== 'security'}>
+            <section className="surface profile-keys phone-actions" hidden={section !== 'security'}>
               <h2>{tr('ssh_keys_95296132')}</h2>
               {data.data?.keys.length === 0 && <p className="muted">{tr('no_keys_added_eba3397b')}</p>}
               {data.data?.keys.map((k) => (
@@ -335,6 +335,7 @@ export function ProfilePage() {
                     <div className="mono small">{k.fingerprint}</div>
                   </div>
                   <Button
+                    data-phone-label={tr('delete_86ea33ae')}
                     title={`${tr('delete_86ea33ae')} · ${k.comment || k.type}`}
                     aria-label={`${tr('delete_86ea33ae')} · ${k.comment || k.type}`}
                     disabled={!keyPassword || update.isPending}

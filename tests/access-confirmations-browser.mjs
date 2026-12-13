@@ -42,7 +42,7 @@ const themes = [
   { theme: 'dark', surface: 'solid' },
   { theme: 'dark', surface: 'glass' },
 ]
-const widths = [320, 1440]
+const widths = [320, 390, 1440]
 
 function url(path, lang, theme, surface) {
   const result = new URL(fixtureURL)
@@ -102,11 +102,36 @@ async function navigate(page, path) {
   await page.evaluate(async (next) => window.accessConfirmationFixture.navigate(next), path)
 }
 
+async function checkPhoneActions(page, container, count) {
+  const buttons = page.locator(container + ' .button.icon-only:visible')
+  await expect(buttons).toHaveCount(count)
+  for (const button of await buttons.all()) {
+    await expect(async () => {
+      const action = await button.evaluate((element) => {
+        const rect = element.getBoundingClientRect()
+        return {
+          bounds: [rect.x, rect.width, rect.height, element.scrollWidth, innerWidth],
+          label: element.dataset.phoneLabel ?? element.ariaLabel,
+          visible: getComputedStyle(element, '::after').content,
+          fits:
+            rect.width >= 44 &&
+            rect.height >= 44 &&
+            rect.left >= 0 &&
+            rect.right <= innerWidth &&
+            element.scrollWidth <= element.clientWidth + 1,
+        }
+      })
+      assert.ok(action.label && action.fits, JSON.stringify(action))
+      assert.equal(action.visible, JSON.stringify(action.label))
+    }).toPass({ timeout: 3000 })
+  }
+}
+
 async function keyTrigger(page, comment) {
   const card = page.locator('.key-card').filter({ has: page.getByText(comment, { exact: true }) })
   await expect(card).toBeVisible()
   const trigger = card.getByRole('button')
-  await trigger.click()
+  await trigger.press('Enter')
   return trigger
 }
 
@@ -279,6 +304,22 @@ try {
         await expect(
           page.locator('.key-card').filter({ hasText: keyTwo.comment }).getByRole('button'),
         ).toBeFocused()
+
+        if (width < 640) {
+          await checkPhoneActions(page, '.general-settings', 4)
+          for (const part of ['account', 'appearance']) {
+            await navigate(page, '/profile/' + part)
+            await checkPhoneActions(page, '.general-settings', 2)
+          }
+          for (const section of ['profile', 'security', 'keys']) {
+            await navigate(page, '/users/accounts?user=fixture&section=' + section)
+            await checkPhoneActions(page, '.user-details', 3)
+          }
+          await page.locator('.user-key-row button').first().press('Enter')
+          await expect(page.getByRole('dialog')).toContainText('Reviewed user.key.delete')
+          await page.locator('.operation-dialog .button[data-dialog-cancel]').press('Enter')
+          await expect(page.getByRole('dialog')).toHaveCount(0)
+        }
 
         await navigate(page, '/profile/activity')
         await expect(page.locator('.user-session-list article')).toHaveCount(4)
@@ -610,7 +651,7 @@ try {
   }
 
   console.log(
-    'PASS access confirmations: two similar keys/sessions/push IDs, exact snapshot identity, safe Cancel/Escape, pending/rejected writes, Telegram stale-link guard, default discard style, EN/RU/UK × four themes × 320/1440 geometry, fonts and hit targets',
+    'PASS access confirmations: two similar keys/sessions/push IDs, exact snapshot identity, safe Cancel/Escape, pending/rejected writes, Telegram stale-link guard, default discard style, EN/RU/UK × four themes × 320/390/1440 geometry, fonts and hit targets',
   )
 } finally {
   await browser.close()
