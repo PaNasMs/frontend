@@ -377,7 +377,9 @@ export function Dashboard() {
                   offsetY: e.clientY - rect.top,
                   moved: false,
                 }
-                e.currentTarget.setPointerCapture(e.pointerId)
+                const handle = (e.target as Element).closest('[data-drag-handle]')
+                const capture = handle ?? e.currentTarget
+                capture.setPointerCapture(e.pointerId)
               }}
               onPointerMove={(e) => {
                 const p = pointer.current
@@ -396,7 +398,7 @@ export function Dashboard() {
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
               onClickCapture={(e) => {
-                if (suppressClick.current) {
+                if (suppressClick.current && e.detail > 0) {
                   e.preventDefault()
                   e.stopPropagation()
                   suppressClick.current = false

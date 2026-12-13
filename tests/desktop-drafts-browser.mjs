@@ -139,6 +139,52 @@ async function tileColumn(page, kind) {
 }
 
 try {
+  for (const language of ['en', 'ru', 'uk']) {
+    const { page, calls, errors } = await openDashboard(language, 1440)
+    await beginEditing(page, language)
+    const tile = page.locator('.coordinate-tile').filter({ hasText: 'test-alpha' })
+    const handle = tile.locator('[data-drag-handle]')
+    const moving = page.locator('.coordinate-tile.moving')
+    const cell = (x) => page.getByRole('button', { name: editLabels[language].cell(x, 1), exact: true })
+    for (const theme of ['light', 'dark'])
+      for (const surface of ['solid', 'glass']) {
+        await page.evaluate(
+          ({ theme, surface }) => {
+            document.documentElement.dataset.theme = theme
+            document.documentElement.dataset.surface = surface
+          },
+          { theme, surface },
+        )
+        await handle.click()
+        await expect(moving).toHaveCount(1)
+        await page.keyboard.press('Escape')
+        await expect(moving).toHaveCount(0)
+        expect(await tileColumn(page, 'test-alpha')).toBe(1)
+        await handle.click()
+        await cell(3).click()
+        await expect.poll(() => tileColumn(page, 'test-alpha')).toBe(3)
+        await handle.press('Enter')
+        await expect(moving).toHaveCount(1)
+        await cell(1).press('Enter')
+        await expect.poll(() => tileColumn(page, 'test-alpha')).toBe(1)
+        const from = await handle.boundingBox()
+        const dx = (await cell(3).boundingBox()).x - (await cell(1).boundingBox()).x
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(from.x + from.width / 2 + dx, from.y + from.height / 2, { steps: 10 })
+        await expect(tile).toHaveClass(/dragging/)
+        await page.mouse.up()
+        await expect.poll(() => tileColumn(page, 'test-alpha')).toBe(3)
+        await expect(moving).toHaveCount(0)
+        await handle.click()
+        await cell(1).click()
+        await expect.poll(() => tileColumn(page, 'test-alpha')).toBe(1)
+      }
+    expect(calls).toEqual([])
+    expect(errors).toEqual([])
+    await page.close()
+  }
+
   {
     const { page, calls, errors } = await openDashboard()
     await beginEditing(page)
