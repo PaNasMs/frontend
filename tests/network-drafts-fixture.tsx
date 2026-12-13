@@ -146,8 +146,9 @@ function FixtureApp() {
           wifi={wifi}
           radio={radio}
           connected={false}
-          disabled={busy}
-          busy={busy}
+          sharing={params.get('mode') === 'sharing'}
+          disabled={busy || params.get('mode') === 'disabled'}
+          busy={busy || params.get('mode') === 'busy'}
           run={run}
           error={error}
         />

@@ -3793,8 +3793,8 @@ body:has(.has-wallpaper) {
 .network-status-card .network-card-actions { margin-inline-start: auto; }
 .network-state-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 52px; height: 52px; color: var(--network-tone); background: transparent; border-radius: var(--radius-md); }
 .network-off dl { color: var(--mute); }
-.wifi-radio-switch { width: 44px; height: 26px; flex: 0 0 44px; padding: 3px; display: inline-flex; align-items: center; border: 1px solid var(--mute); border-radius: var(--radius-lg); background: var(--inset); }
-.wifi-radio-switch[aria-checked='true'] { background: var(--second); border-color: var(--second); }
+.wifi-radio-track { width: 44px; height: 26px; flex: 0 0 44px; padding: 3px; display: inline-flex; align-items: center; border: 1px solid var(--mute); border-radius: var(--radius-lg); background: var(--inset); }
+.wifi-radio-switch[aria-checked='true'] .wifi-radio-track { background: var(--second); border-color: var(--second); }
 .wifi-radio-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--mute); box-shadow: var(--shadow-chip); transition: transform .18s; }
 .wifi-radio-switch[aria-checked='true'] .wifi-radio-thumb { transform: translateX(18px); background: var(--panel); }
 .network-connecting .network-state-icon { animation: network-connecting-pulse 1.4s ease-in-out infinite; }

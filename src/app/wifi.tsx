@@ -98,21 +98,21 @@ export function WifiControls({
           <Icon path={mdiLinkOff} size={20} />
         </Button>
       )}
-      <span className="wifi-labeled-control">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        className="wifi-labeled-control wifi-radio-switch"
+        title={tr(enabled ? 'wifi.turnOff' : 'wifi.turnOn')}
+        aria-label={'Wi-Fi · ' + name}
+        disabled={busy || disabled || (!enabled && !hardwareEnabled)}
+        onClick={() => setConfirm('radio')}
+      >
         <span>Wi-Fi</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          className="wifi-radio-switch"
-          title={tr(enabled ? 'wifi.turnOff' : 'wifi.turnOn')}
-          aria-label={'Wi-Fi · ' + name}
-          disabled={disabled || (!enabled && !hardwareEnabled)}
-          onClick={() => setConfirm('radio')}
-        >
+        <span className="wifi-radio-track" aria-hidden="true">
           <span className="wifi-radio-thumb" />
-        </button>
-      </span>
+        </span>
+      </button>
       <Dialog.Root
         open={open && !confirm}
         onOpenChange={(value) => {
