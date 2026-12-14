@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Tabs from '@radix-ui/react-tabs'
 import { useRouteTab } from './navigation'
 import * as Dialog from '@radix-ui/react-dialog'
-import { mdiGoogle, mdiGithub, mdiDropbox, mdiLinkVariantOff } from '@mdi/js'
+import { mdiGoogle, mdiGithub, mdiDropbox, mdiMicrosoftOnedrive, mdiLinkVariantOff } from '@mdi/js'
 import { request, APIError } from '../api/client'
 import type { components } from '../api/schema'
 import { Button, DraftConflict, Icon, Notice, DialogContent, WaitingSurface, Disclosure } from '../shared/ui'
@@ -12,10 +12,15 @@ import { tr } from '../i18n'
 import { notify } from './notifications'
 import { ExternalGrants } from './external-grants'
 
-type Provider = 'google' | 'github' | 'dropbox'
-const providers: Provider[] = ['google', 'github', 'dropbox']
-const providerNames = { google: 'Google', github: 'GitHub', dropbox: 'Dropbox' }
-const providerIcons = { google: mdiGoogle, github: mdiGithub, dropbox: mdiDropbox }
+type Provider = 'google' | 'github' | 'dropbox' | 'onedrive'
+const providers: Provider[] = ['google', 'github', 'dropbox', 'onedrive']
+const providerNames = { google: 'Google', github: 'GitHub', dropbox: 'Dropbox', onedrive: 'OneDrive' }
+const providerIcons = {
+  google: mdiGoogle,
+  github: mdiGithub,
+  dropbox: mdiDropbox,
+  onedrive: mdiMicrosoftOnedrive,
+}
 type ProviderSettings = components['schemas']['ExternalProviderSettings']
 type Connection = components['schemas']['ExternalConnection']
 const errorText = (error: unknown) => tr(error instanceof Error ? error.message : 'external.unavailable')
@@ -149,7 +154,11 @@ function ProviderSettingsForm({ provider }: { provider: Provider }) {
             <p className="muted small">
               {tr(`external.setup.${provider}`)}{' '}
               <a
-                href={`https://panasms.github.io/docs/setup/${provider}/`}
+                href={
+                  provider === 'onedrive'
+                    ? 'https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app'
+                    : `https://panasms.github.io/docs/setup/${provider}/`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -161,6 +170,8 @@ function ProviderSettingsForm({ provider }: { provider: Provider }) {
                   {
                     google: 'https://console.cloud.google.com/auth/clients',
                     github: 'https://github.com/settings/developers',
+                    onedrive:
+                      'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
                     dropbox: 'https://www.dropbox.com/developers/apps',
                   }[provider]
                 }
@@ -176,9 +187,14 @@ function ProviderSettingsForm({ provider }: { provider: Provider }) {
                 checked={draft.enabled}
                 onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
               />
-              {tr(provider === 'dropbox' ? 'external.enableLink' : 'external.enableProvider', {
-                provider: providerNames[provider],
-              })}
+              {tr(
+                provider === 'dropbox' || provider === 'onedrive'
+                  ? 'external.enableLink'
+                  : 'external.enableProvider',
+                {
+                  provider: providerNames[provider],
+                },
+              )}
             </label>
             <p className="muted small">{tr(`external.scope.${provider}`)}</p>
             <div className="actions">
@@ -199,7 +215,12 @@ function ProviderSettingsForm({ provider }: { provider: Provider }) {
 export type GrantRequest = {
   connectionId: string
   consumer: string
-  capability: 'google-drive' | 'google-drive-readonly' | 'dropbox-files' | 'github-repositories'
+  capability:
+    | 'google-drive'
+    | 'google-drive-readonly'
+    | 'dropbox-files'
+    | 'onedrive-files'
+    | 'github-repositories'
 }
 export function GoogleConnect(props: {
   link?: boolean
@@ -308,7 +329,7 @@ export function ProviderConnect({
     setError('')
     void request(`external/${providerId}/cancel`, 'POST', {}).catch(() => {})
   }
-  if (!provider.data?.[providerId].enabled || (!link && !provider.data?.[providerId].login)) return null
+  if (!provider.data?.[providerId]?.enabled || (!link && !provider.data?.[providerId].login)) return null
   return (
     <>
       <Button
@@ -323,9 +344,11 @@ export function ProviderConnect({
           grant
             ? providerId === 'github'
               ? 'external.allowGitHubRepos'
-              : providerId === 'dropbox'
-                ? 'external.allowDropbox'
-                : 'external.allowDrive'
+              : providerId === 'onedrive'
+                ? 'external.allowOneDrive'
+                : providerId === 'dropbox'
+                  ? 'external.allowDropbox'
+                  : 'external.allowDrive'
             : link
               ? 'external.linkProvider'
               : 'external.signInProvider',
@@ -354,9 +377,11 @@ export function ProviderConnect({
                       grant
                         ? providerId === 'github'
                           ? 'external.allowGitHubRepos'
-                          : providerId === 'dropbox'
-                            ? 'external.allowDropbox'
-                            : 'external.allowDrive'
+                          : providerId === 'onedrive'
+                            ? 'external.allowOneDrive'
+                            : providerId === 'dropbox'
+                              ? 'external.allowDropbox'
+                              : 'external.allowDrive'
                         : link
                           ? 'external.linkProvider'
                           : 'external.signInProvider',
@@ -369,11 +394,13 @@ export function ProviderConnect({
                     grant
                       ? providerId === 'github'
                         ? 'external.githubReposHelp'
-                        : providerId === 'dropbox'
-                          ? 'external.dropboxFilesHelp'
-                          : grant.capability === 'google-drive-readonly'
-                            ? 'external.driveReadHelp'
-                            : 'external.driveHelp'
+                        : providerId === 'onedrive'
+                          ? 'external.oneDriveFilesHelp'
+                          : providerId === 'dropbox'
+                            ? 'external.dropboxFilesHelp'
+                            : grant.capability === 'google-drive-readonly'
+                              ? 'external.driveReadHelp'
+                              : 'external.driveHelp'
                       : link
                         ? 'external.linkHelp'
                         : 'external.loginHelp',
