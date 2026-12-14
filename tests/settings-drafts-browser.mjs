@@ -655,9 +655,25 @@ try {
           page.getByRole('button', { name: text[lang]['apply_768af677'], exact: true }),
         ).toBeDisabled()
         await assertFontAndFormGeometry(page, `${lang}/${theme}/${surface}/${width}`)
+        if (surface === 'solid')
+          state.notificationProfile.history = [
+            { id: 1, created: 1700000000, channel: 'push', status: 'sent' },
+          ]
+        await openPage(page, '/profile/notifications', lang, theme, surface)
+        const history = page.getByRole('table', { name: text[lang]['delivery.history'] })
+        await expect(history).toBeAttached()
+        await expect(history.locator('tbody tr')).toHaveCount(state.notificationProfile.history.length)
+        const gap = await history.evaluate((table) => {
+          const wrapper = table.closest('.table-wrap')
+          const actions = wrapper.parentElement.querySelector('.actions')
+          return wrapper.getBoundingClientRect().top - actions.getBoundingClientRect().bottom
+        })
+        assert.ok(Math.abs(gap - 16) < 1, `${caseName}: delivery history gap was ${gap}px`)
         assert.deepEqual(errors, [], `${lang}/${theme}/${surface}/${width}: page errors`)
         await page.close()
-        console.log(`${lang}/${theme}/${surface}/${width}: conflict copy, fonts, and form geometry passed`)
+        console.log(
+          `${lang}/${theme}/${surface}/${width}: conflict copy, fonts, form geometry and delivery spacing passed`,
+        )
       }
     }
   }
