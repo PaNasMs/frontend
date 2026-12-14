@@ -7,6 +7,7 @@ import '../src/style.css'
 import '../src/design-system.css'
 import '../src/home/components.css'
 await initializeLanguage(new URLSearchParams(location.search).get('language') ?? 'en')
+const showGitHubGrantChecks = new URLSearchParams(location.search).get('grant-check') === 'true'
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={['/settings/connections/google']}>
@@ -19,6 +20,30 @@ createRoot(document.getElementById('root')!).render(
           <ProviderConnect providerId="dropbox" />
           <ProviderConnect providerId="onedrive" />
         </div>
+        {showGitHubGrantChecks && (
+          <>
+            <div data-testid="github-backup-grant">
+              <ProviderConnect
+                providerId="github"
+                grant={{
+                  connectionId: 'connection-1',
+                  consumer: 'backup',
+                  capability: 'github-repositories',
+                }}
+              />
+            </div>
+            <div data-testid="github-cloud-sync-grant">
+              <ProviderConnect
+                providerId="github"
+                grant={{
+                  connectionId: 'connection-1',
+                  consumer: 'Cloud Sync',
+                  capability: 'github-repositories',
+                }}
+              />
+            </div>
+          </>
+        )}
       </main>
     </MemoryRouter>
   </QueryClientProvider>,

@@ -2495,6 +2495,7 @@
   "storage.sleep.pending": "Waiting for application: {{applied}} of {{total}} disks.",
   "external.allowGitHubRepos": "Allow GitHub repository access",
   "external.githubReposHelp": "GitHub grants read and write access to repositories through the repo permission. {{consumer}} only downloads repositories and never pushes changes. Organization access may require approval.",
+  "external.githubBackupReposHelp": "GitHub grants full read and write access to repositories. Backup uploads the encrypted PaNasMs platform configuration as assets on a draft release in a private repository. Retention may delete older releases. Your organization may require an administrator to approve access.",
   "hostname.title": "Network name",
   "hostname.label": "Hostname",
   "hostname.help": "Use 1–63 lowercase letters, digits or hyphens. Start and end with a letter or digit.",

@@ -393,7 +393,9 @@ export function ProviderConnect({
                   {tr(
                     grant
                       ? providerId === 'github'
-                        ? 'external.githubReposHelp'
+                        ? grant.consumer === 'backup'
+                          ? 'external.githubBackupReposHelp'
+                          : 'external.githubReposHelp'
                         : providerId === 'onedrive'
                           ? 'external.oneDriveFilesHelp'
                           : providerId === 'dropbox'
