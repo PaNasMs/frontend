@@ -72,19 +72,19 @@ try {
   const grantHelp = {
     en: {
       backup:
-        'GitHub grants full read and write access to repositories. Backup uploads the encrypted PaNasMs platform configuration as assets on a draft release in a private repository. Retention may delete older releases. Your organization may require an administrator to approve access.',
+        'GitHub grants full read and write access to repositories. Backup uploads the encrypted PaNasMs platform configuration as a release asset on a draft release in a private repository. Retention may delete older backup releases for this plan in that repository. Your organization may require an administrator to approve access.',
       cloudSync:
         'GitHub grants read and write access to repositories through the repo permission. Cloud Sync only downloads repositories and never pushes changes. Organization access may require approval.',
     },
     ru: {
       backup:
-        'GitHub предоставляет полный доступ на чтение и запись репозиториев. Backup загружает зашифрованную конфигурацию PaNasMs как файлы draft-релиза в приватном репозитории. Политика хранения может удалять старые релизы. Организация может потребовать одобрение администратора для доступа.',
+        'GitHub предоставляет полный доступ на чтение и запись репозиториев. Backup прикрепляет зашифрованную конфигурацию PaNasMs к черновику релиза в приватном репозитории. По правилам хранения модуль может удалять старые релизы резервных копий этого плана в этом репозитории. Организация может потребовать одобрение администратора для доступа.',
       cloudSync:
         'Разрешение repo в GitHub включает чтение и запись репозиториев. Cloud Sync только скачивает репозитории и никогда не отправляет изменения. Для доступа к организации может потребоваться одобрение.',
     },
     uk: {
       backup:
-        'GitHub надає повний доступ на читання та запис репозиторіїв. Backup завантажує зашифровану конфігурацію PaNasMs як файли draft-релізу в приватному репозиторії. Політика зберігання може видаляти старі релізи. Організація може вимагати схвалення адміністратора для доступу.',
+        'GitHub надає повний доступ на читання та запис репозиторіїв. Backup додає зашифровану конфігурацію PaNasMs до чернетки випуску в приватному репозиторії. За правилами зберігання модуль може видаляти старі резервні випуски цього плану в цьому репозиторії. Організація може вимагати схвалення адміністратора для доступу.',
       cloudSync:
         'Дозвіл repo у GitHub включає читання та запис репозиторіїв. Cloud Sync лише завантажує репозиторії та ніколи не надсилає зміни. Для доступу до організації може знадобитися схвалення.',
     },
