@@ -26,7 +26,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -82,7 +82,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -101,7 +101,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -120,7 +120,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -1794,7 +1794,7 @@ export interface components {
         };
         ExternalProviderSettings: {
             /** @enum {string} */
-            provider: "google" | "github" | "dropbox";
+            provider: "google" | "github" | "dropbox" | "onedrive";
             clientId: string;
             secretConfigured: boolean;
             enabled: boolean;
@@ -1859,6 +1859,7 @@ export interface components {
             google: components["schemas"]["ExternalProviderAvailability"];
             github: components["schemas"]["ExternalProviderAvailability"];
             dropbox: components["schemas"]["ExternalProviderAvailability"];
+            onedrive: components["schemas"]["ExternalProviderAvailability"];
         };
         ExternalUnlink: {
             id: string;
@@ -2970,7 +2971,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -3003,7 +3004,7 @@ export interface operations {
                 "X-PaNasMs-Request": "1";
             };
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -3160,7 +3161,7 @@ export interface operations {
                 "X-PaNasMs-Request": "1";
             };
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -3197,7 +3198,7 @@ export interface operations {
                 "X-PaNasMs-Request": "1";
             };
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };
@@ -3239,7 +3240,7 @@ export interface operations {
                 "X-PaNasMs-Request": "1";
             };
             path: {
-                provider: "google" | "github" | "dropbox";
+                provider: "google" | "github" | "dropbox" | "onedrive";
             };
             cookie?: never;
         };

@@ -22,6 +22,7 @@ try {
         google: { enabled: true, login: true },
         github: { enabled: true, login: true },
         dropbox: { enabled: true, login: false },
+        onedrive: { enabled: true, login: false },
       }
     else if (path.includes('/settings/')) {
       const provider = path.split('/').at(-1)
@@ -47,7 +48,7 @@ try {
   const base = process.env.EXTERNAL_TEST_URL ?? 'http://127.0.0.1:5173'
   await page.goto(base + '/tests/external-connections.html')
   await expect(page.getByRole('heading', { name: 'External connections', exact: true })).toBeVisible()
-  for (const provider of ['Google', 'GitHub', 'Dropbox']) {
+  for (const provider of ['Google', 'GitHub', 'Dropbox', 'OneDrive']) {
     // Providers are disclosure groups on one page; opening one closes the previous.
     await page.getByRole('button', { name: provider, exact: true }).click()
     const field = page.getByLabel('Client secret', { exact: true })
@@ -75,7 +76,7 @@ try {
       await page.evaluate((theme) => {
         document.documentElement.dataset.theme = theme
       }, theme)
-      for (const width of [1200, 320]) {
+      for (const width of [1440, 1024, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 900 })
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

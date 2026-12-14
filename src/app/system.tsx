@@ -348,7 +348,7 @@ registerModule({
     },
     {
       id: 'connections',
-      routes: ['google', 'github', 'dropbox'],
+      routes: ['google', 'github', 'dropbox', 'onedrive'],
       title: tr('external.title'),
       icon: mdiLinkVariant,
       component: ExternalSettings,

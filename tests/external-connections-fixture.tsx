@@ -17,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
           <ProviderConnect providerId="google" />
           <ProviderConnect providerId="github" />
           <ProviderConnect providerId="dropbox" />
+          <ProviderConnect providerId="onedrive" />
         </div>
       </main>
     </MemoryRouter>
