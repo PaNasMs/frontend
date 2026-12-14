@@ -553,6 +553,9 @@ td {
 tbody tr:hover {
   background: var(--inset);
 }
+.surface > .actions:has(+ .table-wrap, + .notice) {
+  margin-block-end: var(--space-4);
+}
 .table-wrap {
   overflow-x: auto;
 }
