@@ -69,7 +69,43 @@ try {
   assert.equal(starts[0].body.purpose, 'link')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(dialog).not.toBeVisible()
+  const grantHelp = {
+    en: {
+      backup:
+        'GitHub grants full read and write access to repositories. Backup uploads the encrypted PaNasMs platform configuration as a release asset on a draft release in a private repository. Retention may delete older backup releases for this plan in that repository. Your organization may require an administrator to approve access.',
+      cloudSync:
+        'GitHub grants read and write access to repositories through the repo permission. Cloud Sync only downloads repositories and never pushes changes. Organization access may require approval.',
+    },
+    ru: {
+      backup:
+        'GitHub предоставляет полный доступ на чтение и запись репозиториев. Backup прикрепляет зашифрованную конфигурацию PaNasMs к черновику релиза в приватном репозитории. По правилам хранения модуль может удалять старые релизы резервных копий этого плана в этом репозитории. Организация может потребовать одобрение администратора для доступа.',
+      cloudSync:
+        'Разрешение repo в GitHub включает чтение и запись репозиториев. Cloud Sync только скачивает репозитории и никогда не отправляет изменения. Для доступа к организации может потребоваться одобрение.',
+    },
+    uk: {
+      backup:
+        'GitHub надає повний доступ на читання та запис репозиторіїв. Backup додає зашифровану конфігурацію PaNasMs до чернетки випуску в приватному репозиторії. За правилами зберігання модуль може видаляти старі резервні випуски цього плану в цьому репозиторії. Організація може вимагати схвалення адміністратора для доступу.',
+      cloudSync:
+        'Дозвіл repo у GitHub включає читання та запис репозиторіїв. Cloud Sync лише завантажує репозиторії та ніколи не надсилає зміни. Для доступу до організації може знадобитися схвалення.',
+    },
+  }
+  const grantTitle = {
+    en: 'Allow GitHub repository access',
+    ru: 'Разрешить доступ к репозиториям GitHub',
+    uk: 'Дозволити доступ до репозиторіїв GitHub',
+  }
   for (const language of ['en', 'ru', 'uk']) {
+    await page.goto(base + '/tests/external-connections.html?language=' + language)
+    await expect(page.locator('.external-account')).toHaveCount(2)
+    await page.goto(base + '/tests/external-connections.html?language=' + language + '&grant-check=true')
+    await page.getByTestId('github-backup-grant').getByRole('button').click()
+    const backupDialog = page.getByRole('dialog', { name: grantTitle[language] })
+    await expect(backupDialog.getByText(grantHelp[language].backup)).toBeVisible()
+    await backupDialog.getByRole('button', { name: /Cancel|Отмена|Скасувати/ }).click()
+    await page.getByTestId('github-cloud-sync-grant').getByRole('button').click()
+    const cloudSyncDialog = page.getByRole('dialog', { name: grantTitle[language] })
+    await expect(cloudSyncDialog.getByText(grantHelp[language].cloudSync)).toBeVisible()
+    await cloudSyncDialog.getByRole('button', { name: /Cancel|Отмена|Скасувати/ }).click()
     await page.goto(base + '/tests/external-connections.html?language=' + language)
     await expect(page.locator('.external-account')).toHaveCount(2)
     for (const theme of ['light', 'dark']) {
