@@ -2494,7 +2494,7 @@
   "storage.sleep.busy": "Waiting for RAID maintenance or SMART checks to finish. Ready on {{applied}} of {{total}} disks.",
   "storage.sleep.pending": "Waiting for application: {{applied}} of {{total}} disks.",
   "external.allowGitHubRepos": "Allow GitHub repository access",
-  "external.githubReposHelp": "GitHub grants {{consumer}} read and write access to repositories through the repo permission. Backups download files by default. You can enable auto-push of tracked edits and deletions for a specific branch. Organization access may require approval.",
+  "external.githubReposHelp": "GitHub grants {{consumer}} read and write access to repositories through the repo permission. Backups download files by default. An administrator can enable auto-push of edits and deletions to tracked files on the checked-out branch. Organization access may require approval.",
   "external.githubBackupReposHelp": "GitHub grants full read and write access to repositories. Backup uploads the encrypted PaNasMs platform configuration as a release asset on a draft release in a private repository. Retention may delete older backup releases for this plan in that repository. Your organization may require an administrator to approve access.",
   "hostname.title": "Network name",
   "hostname.label": "Hostname",
